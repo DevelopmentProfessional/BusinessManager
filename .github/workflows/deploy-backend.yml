@@ -61,8 +61,6 @@ jobs:
           PARAMETER_PREFIX: /businessmanager/production
           ADMIN_BOOTSTRAP_TOKEN: ${{ secrets.ADMIN_BOOTSTRAP_TOKEN }}
           ADMIN_BOOTSTRAP_PASSWORD: ${{ secrets.ADMIN_BOOTSTRAP_PASSWORD }}
-          ONLYOFFICE_CALLBACK_SECRET: ${{ secrets.ONLYOFFICE_CALLBACK_SECRET }}
-          ONLYOFFICE_ALLOWED_HOSTS: ${{ vars.ONLYOFFICE_ALLOWED_HOSTS }}
           PUBLIC_PORTAL_COMPANY_IDS: ${{ vars.PUBLIC_PORTAL_COMPANY_IDS }}
           PAYMENT_DATA_ENCRYPTION_KEY: ${{ secrets.PAYMENT_DATA_ENCRYPTION_KEY }}
         run: |
@@ -70,8 +68,6 @@ jobs:
           for name in \
             ADMIN_BOOTSTRAP_TOKEN \
             ADMIN_BOOTSTRAP_PASSWORD \
-            ONLYOFFICE_CALLBACK_SECRET \
-            ONLYOFFICE_ALLOWED_HOSTS \
             PUBLIC_PORTAL_COMPANY_IDS \
             PAYMENT_DATA_ENCRYPTION_KEY; do
             value="${!name}"
