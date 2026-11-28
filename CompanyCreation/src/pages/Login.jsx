@@ -1,6 +1,7 @@
 // credentials are checked locally — no API needed for login
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { fetchJson, getUserFacingError } from "../services/errors";
 
 const normalizeApiBase = (value) => {
   const raw = (value || "/api/v1").trim();
@@ -17,30 +18,30 @@ export default function Login() {
   const [form, setForm] = useState({ username: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [errorInfo, setErrorInfo] = useState(null);
 
   const set = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const submit = (e) => {
     e.preventDefault();
     setError(null);
+    setErrorInfo(null);
     setLoading(true);
 
     const username = form.username.trim();
     const basicToken = btoa(`${username}:${form.password}`);
 
-    fetch(`${API}/companies`, {
+    fetchJson(`${API}/companies`, {
       headers: { Authorization: `Basic ${basicToken}` },
     })
-      .then(async (res) => {
-        if (!res.ok) {
-          const message = res.status === 401 ? "Invalid username or password." : "Unable to sign in right now.";
-          throw new Error(message);
-        }
+      .then(() => {
         localStorage.setItem("cc_token", `Basic ${basicToken}`);
         navigate("/");
       })
       .catch((err) => {
-        setError(err.message);
+        const userFacing = getUserFacingError(err, "Unable to sign in right now.");
+        setError(userFacing.message);
+        setErrorInfo(userFacing);
       })
       .finally(() => {
         setLoading(false);
@@ -53,7 +54,17 @@ export default function Login() {
         <h1 style={s.title}>Company Creation Portal</h1>
         <p style={s.sub}>Sign in to manage company registrations.</p>
 
-        {error && <div style={s.error}>{error}</div>}
+        {error && (
+          <div style={s.error}>
+            {error}
+            {errorInfo?.requestId && <div style={{ marginTop: 4, color: "#64748b", fontSize: "0.75rem" }}>Reference: {errorInfo.requestId}</div>}
+            {errorInfo?.solutionUrl && (
+              <a href={errorInfo.solutionUrl} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 4, color: "#4f46e5" }}>
+                Get help
+              </a>
+            )}
+          </div>
+        )}
 
         <form onSubmit={submit}>
           <div style={s.field}>

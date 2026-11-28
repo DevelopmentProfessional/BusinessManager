@@ -17,7 +17,7 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlmodel import Session, select, text
 from pydantic import BaseModel
@@ -42,11 +42,13 @@ try:
     from backend.models import Company, User, UserRole
     from backend.company_scaffold import seed_company_scaffold
     from backend.company_scaffold import seed_document_templates_for_all_companies
+    from backend.user_errors import list_company_errors, record_user_error
 except ModuleNotFoundError:
     from database import get_session
     from models import Company, User, UserRole
     from company_scaffold import seed_company_scaffold
     from company_scaffold import seed_document_templates_for_all_companies
+    from user_errors import list_company_errors, record_user_error
 
 router = APIRouter(prefix="/company-registration", tags=["company-registration"])
 basic_auth = HTTPBasic()
@@ -118,6 +120,18 @@ class CompanyUserCredentialsUpdate(BaseModel):
     username: Optional[str] = None
     password: Optional[str] = None
     force_password_reset: Optional[bool] = None
+
+
+class CompanyErrorInfo(BaseModel):
+    id: str
+    company_id: Optional[str] = None
+    request_id: Optional[str] = None
+    operation: str
+    code: str
+    severity: str
+    message: str
+    solution_url: Optional[str] = None
+    created_at: str
 
 
 # ─── HELPERS ──────────────────────────────────────────────────────────────────
@@ -260,11 +274,21 @@ def require_company_creation_auth(
     return credentials.username
 
 
+def _request_id(request: Request) -> Optional[str]:
+    return getattr(request.state, "request_id", None)
+
+
+def _error_headers(request: Request) -> dict[str, str]:
+    request_id = _request_id(request)
+    return {"X-Request-ID": request_id} if request_id else {}
+
+
 # ─── ENDPOINTS ────────────────────────────────────────────────────────────────
 
 @router.post("/register", response_model=CompanyRegistrationResponse)
 def register_company(
     req: CompanyRegistrationRequest,
+    request: Request,
     session: Session = Depends(get_session)
 ):
     """
@@ -340,12 +364,35 @@ def register_company(
             ),
         )
 
-    except HTTPException:
+    except HTTPException as exc:
         session.rollback()
-        raise
-    except Exception as e:
+        record_user_error(
+            session,
+            company_id=req.company_id.strip().upper() if req.company_id else None,
+            operation="company_registration",
+            request_id=_request_id(request),
+            status_code=exc.status_code,
+        )
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+            headers={**(exc.headers or {}), **_error_headers(request)},
+        )
+    except Exception:
         session.rollback()
-        raise HTTPException(status_code=500, detail=f"Registration failed: {str(e)}")
+        logger.exception("Company registration failed")
+        info = record_user_error(
+            session,
+            company_id=req.company_id.strip().upper() if req.company_id else None,
+            operation="company_registration",
+            request_id=_request_id(request),
+            status_code=500,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail=info.message,
+            headers=_error_headers(request),
+        )
 
 
 @router.get("/status", response_model=DatabaseStatus)
@@ -353,12 +400,14 @@ def get_database_status(session: Session = Depends(get_session)):
     try:
         session.exec(select(Company).limit(1)).first()
         return DatabaseStatus(ok=True, connected=True, message="Database connected")
-    except Exception as e:
-        return DatabaseStatus(ok=False, connected=False, message=f"Database error: {str(e)}")
+    except Exception:
+        logger.exception("Company registration database health check failed")
+        return DatabaseStatus(ok=False, connected=False, message="Database connectivity is temporarily unavailable.")
 
 
 @router.get("/companies", response_model=List[CompanyInfo])
 def list_companies(
+    request: Request,
     _: str = Depends(require_company_creation_auth),
     session: Session = Depends(get_session),
 ):
@@ -383,14 +432,50 @@ def list_companies(
                 employee_count=len(users),
             ))
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.exception("Failed to list companies")
+        info = record_user_error(
+            session,
+            company_id=None,
+            operation="list_companies",
+            request_id=_request_id(request),
+            status_code=500,
+        )
+        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
+
+
+@router.get("/companies/{company_id}/errors", response_model=List[CompanyErrorInfo])
+def get_company_errors(
+    company_id: str,
+    request: Request,
+    _: str = Depends(require_company_creation_auth),
+    session: Session = Depends(get_session),
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    """Return sanitized recent errors for the Company Creation management UI."""
+    cid = company_id.strip().upper()
+    errors = list_company_errors(session, cid, limit)
+    return [
+        CompanyErrorInfo(
+            id=str(error.id),
+            company_id=error.company_id,
+            request_id=error.request_id,
+            operation=error.operation,
+            code=error.code,
+            severity=error.severity,
+            message=error.message,
+            solution_url=error.solution_url,
+            created_at=error.created_at.isoformat(),
+        )
+        for error in errors
+    ]
 
 
 @router.patch("/companies/{company_id}/status")
 def update_company_status(
     company_id: str,
     body: CompanyStatusUpdate,
+    request: Request,
     _: str = Depends(require_company_creation_auth),
     session: Session = Depends(get_session),
 ):
@@ -399,6 +484,13 @@ def update_company_status(
     Approving sets is_active=True so the admin can log in.
     """
     if body.status is not None and body.status not in ("approved", "denied"):
+        record_user_error(
+            session,
+            company_id=company_id.strip().upper(),
+            operation="update_company_status",
+            request_id=_request_id(request),
+            status_code=400,
+        )
         raise HTTPException(status_code=400, detail="status must be 'approved' or 'denied'")
 
     company = session.exec(
@@ -406,34 +498,53 @@ def update_company_status(
     ).first()
 
     if not company:
+        record_user_error(
+            session,
+            company_id=company_id.strip().upper(),
+            operation="update_company_status",
+            request_id=_request_id(request),
+            status_code=404,
+        )
         raise HTTPException(status_code=404, detail=f"Company '{company_id}' not found")
 
-    if body.business_category is not None:
-        company.business_category = body.business_category.strip() or None
+    try:
+        if body.business_category is not None:
+            company.business_category = body.business_category.strip() or None
 
-    if body.status is not None:
-        company.registration_status = body.status
-        company.is_active = body.status == "approved"
-    if body.notes is not None:
-        company.registration_notes = body.notes
+        if body.status is not None:
+            company.registration_status = body.status
+            company.is_active = body.status == "approved"
+        if body.notes is not None:
+            company.registration_notes = body.notes
 
-    if body.status == "approved" or (body.business_category is not None and company.is_active):
-        admin_user = session.exec(
-            select(User)
-            .where(User.company_id == company.company_id)
-            .where(User.role == UserRole.ADMIN)
-            .order_by(User.created_at)
-        ).first()
-        seed_company_scaffold(
-            session.connection(),
-            company.company_id,
-            str(admin_user.id) if admin_user else None,
-            company.business_category,
+        if body.status == "approved" or (body.business_category is not None and company.is_active):
+            admin_user = session.exec(
+                select(User)
+                .where(User.company_id == company.company_id)
+                .where(User.role == UserRole.ADMIN)
+                .order_by(User.created_at)
+            ).first()
+            seed_company_scaffold(
+                session.connection(),
+                company.company_id,
+                str(admin_user.id) if admin_user else None,
+                company.business_category,
+            )
+
+        session.add(company)
+        session.commit()
+        session.refresh(company)
+    except Exception:
+        session.rollback()
+        logger.exception("Failed to update company status")
+        info = record_user_error(
+            session,
+            company_id=company.company_id,
+            operation="update_company_status",
+            request_id=_request_id(request),
+            status_code=500,
         )
-
-    session.add(company)
-    session.commit()
-    session.refresh(company)
+        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
 
     status_label = company.registration_status or "updated"
     return {
@@ -449,33 +560,47 @@ def update_company_status(
 @router.get("/companies/{company_id}/users", response_model=List[CompanyUserInfo])
 def list_company_users(
     company_id: str,
+    request: Request,
     _: str = Depends(require_company_creation_auth),
     session: Session = Depends(get_session),
 ):
     """List users for a company (for company creation management UI)."""
     cid = company_id.strip().upper()
-    users = session.exec(
-        select(User).where(User.company_id == cid).order_by(User.created_at)
-    ).all()
-    return [
-        CompanyUserInfo(
-            id=str(user.id),
-            company_id=user.company_id,
-            username=user.username,
-            email=user.email,
-            first_name=user.first_name,
-            last_name=user.last_name,
-            role=user.role.value if hasattr(user.role, "value") else str(user.role),
-            is_active=user.is_active,
-            is_locked=user.is_locked,
-            force_password_reset=user.force_password_reset,
+    try:
+        users = session.exec(
+            select(User).where(User.company_id == cid).order_by(User.created_at)
+        ).all()
+        return [
+            CompanyUserInfo(
+                id=str(user.id),
+                company_id=user.company_id,
+                username=user.username,
+                email=user.email,
+                first_name=user.first_name,
+                last_name=user.last_name,
+                role=user.role.value if hasattr(user.role, "value") else str(user.role),
+                is_active=user.is_active,
+                is_locked=user.is_locked,
+                force_password_reset=user.force_password_reset,
+            )
+            for user in users
+        ]
+    except Exception:
+        session.rollback()
+        logger.exception("Failed to list company users")
+        info = record_user_error(
+            session,
+            company_id=cid,
+            operation="list_company_users",
+            request_id=_request_id(request),
+            status_code=500,
         )
-        for user in users
-    ]
+        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
 
 
 @router.post("/templates/backfill")
 def backfill_company_templates(
+    request: Request,
     _: str = Depends(require_company_creation_auth),
     session: Session = Depends(get_session),
 ):
@@ -488,9 +613,17 @@ def backfill_company_templates(
             "seeded_companies": seeded_by_company,
             "seeded_count": sum(seeded_by_company.values()) if seeded_by_company else 0,
         }
-    except Exception as e:
+    except Exception:
         session.rollback()
-        raise HTTPException(status_code=500, detail=f"Template backfill failed: {str(e)}")
+        logger.exception("Template backfill failed")
+        info = record_user_error(
+            session,
+            company_id=None,
+            operation="template_backfill",
+            request_id=_request_id(request),
+            status_code=500,
+        )
+        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
 
 
 @router.patch("/companies/{company_id}/users/{user_id}/credentials", response_model=CompanyUserInfo)
@@ -498,6 +631,7 @@ def update_company_user_credentials(
     company_id: str,
     user_id: str,
     body: CompanyUserCredentialsUpdate,
+    request: Request,
     _: str = Depends(require_company_creation_auth),
     session: Session = Depends(get_session),
 ):
@@ -554,9 +688,17 @@ def update_company_user_credentials(
     except HTTPException:
         session.rollback()
         raise
-    except Exception as exc:
+    except Exception:
         session.rollback()
-        raise HTTPException(status_code=500, detail=f"Failed to update credentials: {str(exc)}")
+        logger.exception("Failed to update company user credentials")
+        info = record_user_error(
+            session,
+            company_id=cid,
+            operation="update_company_user_credentials",
+            request_id=_request_id(request),
+            status_code=500,
+        )
+        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
 
     return CompanyUserInfo(
         id=str(user.id),

@@ -240,14 +240,15 @@ function App() {
 
   return (
     <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <ClearErrorOnNavigate />
-      <Manager_MobileAddressBar />
-      <Prompt_InstallApp />
-      <Dropup_SearchOverlay />
-      <Modal_Service />
-      <Modal_Item />
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
+      <PageErrorBoundary>
+        <ClearErrorOnNavigate />
+        <Manager_MobileAddressBar />
+        <Prompt_InstallApp />
+        <Dropup_SearchOverlay />
+        <Modal_Service />
+        <Modal_Item />
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
           <Route path="/login" element={<Login />} />
           <Route
             path="/"
@@ -403,9 +404,10 @@ function App() {
           />
           {/* Catch-all route for any unmatched paths */}
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
-      <Modal_Client />
+          </Routes>
+        </Suspense>
+        <Modal_Client />
+      </PageErrorBoundary>
     </Router>
   );
 }

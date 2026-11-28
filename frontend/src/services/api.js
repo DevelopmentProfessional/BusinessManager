@@ -12,10 +12,8 @@ const flattenErrorDetail = (detail) => {
   }
 
   if (typeof detail === "object") {
-    // FastAPI validation errors often arrive as { loc, msg, type }
     if (typeof detail.msg === "string") {
-      const loc = Array.isArray(detail.loc) ? detail.loc.join(" -> ") : "";
-      return [loc ? `${loc}: ${detail.msg}` : detail.msg];
+      return [detail.msg];
     }
 
     const values = Object.values(detail);
@@ -29,48 +27,77 @@ const flattenErrorDetail = (detail) => {
   return [String(detail)];
 };
 
-export const getDetailedApiErrorMessage = (error, fallback = "Request failed") => {
-  if (!error) return fallback;
+const isSafeMessage = (value) => {
+  if (typeof value !== "string") return false;
+  const message = value.trim();
+  if (!message || message.length > 240) return false;
+  return !/(traceback|stack trace|sql syntax|parameter|password_hash|\/api\/|https?:\/\/|->| at [A-Za-z]:\\)/i.test(message);
+};
 
+const getRequestId = (error) => {
+  const headers = error?.response?.headers;
+  return headers?.["x-request-id"] || headers?.["X-Request-ID"] || error?.response?.data?.request_id || null;
+};
+
+export const getUserFacingApiError = (error, fallback = "Request failed", options = {}) => {
   const status = error?.response?.status;
-  const statusText = error?.response?.statusText;
-  const method = error?.config?.method ? String(error.config.method).toUpperCase() : "";
-  const url = error?.config?.url || "";
   const detail = error?.response?.data?.detail;
   const message = error?.response?.data?.message;
+  const serverMessage = [...flattenErrorDetail(detail), ...flattenErrorDetail(message)]
+    .map((part) => String(part).trim())
+    .find(isSafeMessage);
+  const allowErrorMessage = options.allowErrorMessage !== false;
+  let userMessage = fallback;
 
-  const parts = [...flattenErrorDetail(detail), ...flattenErrorDetail(message)].filter(Boolean);
-
-  if (!parts.length && typeof error?.message === "string") {
-    parts.push(error.message);
+  if (!error) {
+    userMessage = fallback;
+  } else if (!error.response) {
+    userMessage = "We could not connect to the server. Check your connection and try again.";
+  } else if (status === 401) {
+    userMessage = "Your sign-in could not be verified. Check your credentials and try again.";
+  } else if (status === 403) {
+    userMessage = "You do not have permission to complete this action.";
+  } else if (status === 404) {
+    userMessage = "The requested item could not be found.";
+  } else if (status === 409) {
+    userMessage = serverMessage || "This request conflicts with information that already exists.";
+  } else if (status === 400 || status === 422) {
+    userMessage = serverMessage || "Some of the information could not be processed. Review the form and try again.";
+  } else if (status >= 500) {
+    userMessage = "We could not complete this operation. Please try again.";
+  } else if (serverMessage) {
+    userMessage = serverMessage;
+  } else if (allowErrorMessage && isSafeMessage(error?.message)) {
+    userMessage = error.message.trim();
   }
 
-  const uniqueParts = [...new Set(parts.map((part) => String(part).trim()).filter(Boolean))];
-  const base = uniqueParts.length ? uniqueParts.join(" | ") : fallback;
-  const requestContext = [method, url].filter(Boolean).join(" ");
-
-  if (status) {
-    return `${requestContext ? `${requestContext} -> ` : ""}HTTP ${status}${statusText ? ` ${statusText}` : ""}: ${base}`;
-  }
-
-  return requestContext ? `${requestContext}: ${base}` : base;
+  return {
+    message: userMessage,
+    requestId: getRequestId(error),
+    solutionUrl: error?.response?.data?.solution_url || import.meta.env.VITE_SUPPORT_URL || null,
+  };
 };
+
+export const getUserFacingApiErrorMessage = (error, fallback = "Request failed") =>
+  getUserFacingApiError(error, fallback).message;
+
+export const getDetailedApiErrorMessage = getUserFacingApiErrorMessage;
 
 const normalizeAxiosError = (error, fallback = "Request failed") => {
   if (!error) return error;
 
-  const detailed = getDetailedApiErrorMessage(error, fallback);
+  const userFacing = getUserFacingApiError(error, fallback);
 
-  error.message = detailed;
+  error.message = userFacing.message;
+  error.userFacing = userFacing;
 
   if (error.response) {
     if (!error.response.data || typeof error.response.data !== "object") {
-      error.response.data = { detail: detailed };
+      error.response.data = { detail: userFacing.message };
     } else {
-      error.response.data.detail = detailed;
-      if (!error.response.data.message) {
-        error.response.data.message = detailed;
-      }
+      error.response.data.detail = userFacing.message;
+      error.response.data.message = userFacing.message;
+      if (userFacing.requestId) error.response.data.request_id = userFacing.requestId;
     }
   }
 

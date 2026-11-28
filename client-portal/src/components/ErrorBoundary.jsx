@@ -1,15 +1,16 @@
 import React from 'react'
+import { getUserFacingApiError } from '../services/api'
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { hasError: false, errorMessage: '' }
+    this.state = { hasError: false, error: null }
   }
 
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      errorMessage: error?.message || 'Unexpected client portal error.',
+      error,
     }
   }
 
@@ -39,6 +40,7 @@ export default class ErrorBoundary extends React.Component {
       return this.props.children
     }
 
+    const userFacing = getUserFacingApiError(this.state.error, 'An unexpected error occurred. Please try again.', { allowErrorMessage: false })
     return (
       <div className="min-h-screen bg-gray-50 d-flex align-items-center justify-content-center px-1">
         <div className="bg-white shadow-sm rounded-4 border border-gray-200 p-1 p-md-5 text-center" style={{ maxWidth: 520, width: '100%' }}>
@@ -47,8 +49,14 @@ export default class ErrorBoundary extends React.Component {
             The app hit a startup error. This is usually caused by stale cached files after a deployment.
           </p>
           <div className="small text-danger bg-red-50 border border-red-200 rounded-3 p-1 mb-3 text-break">
-            {this.state.errorMessage}
+            {userFacing.message}
+            {userFacing.requestId && <div className="text-muted mt-1">Reference: {userFacing.requestId}</div>}
           </div>
+          {userFacing.solutionUrl && (
+            <a className="small d-inline-block mb-3" href={userFacing.solutionUrl} target="_blank" rel="noreferrer">
+              Get help
+            </a>
+          )}
           <button type="button" className="btn btn-primary" onClick={this.handleReload}>
             Clear Cached App And Reload
           </button>

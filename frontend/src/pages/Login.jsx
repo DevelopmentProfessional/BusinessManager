@@ -37,7 +37,7 @@ import { EyeIcon, EyeSlashIcon } from "../icons";
 import { InputCheckbox } from "./components/Inputs";
 import useStore from "../services/useStore";
 import api from "../services/api";
-import { getDetailedApiErrorMessage } from "../services/api";
+import { getUserFacingApiError } from "../services/api";
 import { startPerformanceSession } from "../services/performanceTracker";
 
 const Login = () => {
@@ -50,6 +50,7 @@ const Login = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [errorInfo, setErrorInfo] = useState(null);
   const [success, setSuccess] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
@@ -139,7 +140,10 @@ const Login = () => {
     }
 
     // Clear general error when user makes changes
-    if (error) setError("");
+    if (error) {
+      setError("");
+      setErrorInfo(null);
+    }
     if (success) setSuccess("");
   };
 
@@ -185,6 +189,7 @@ const Login = () => {
 
     // Clear previous states
     setError("");
+    setErrorInfo(null);
     setSuccess("");
     setValidationErrors({});
 
@@ -242,13 +247,9 @@ const Login = () => {
         throw new Error("Invalid response format");
       }
     } catch (error) {
-      if (error?.response?.status === 401) {
-        setError("Unable to sign in. Please check your information and try again.");
-      } else if (error.name === "TypeError" && String(error.message || "").includes("fetch")) {
-        setError(`Cannot connect to server: ${error.message || "network failure"}`);
-      } else {
-        setError(getDetailedApiErrorMessage(error, "Login failed"));
-      }
+      const userFacing = getUserFacingApiError(error, "Unable to sign in. Please check your information and try again.");
+      setError(userFacing.message);
+      setErrorInfo(userFacing);
     } finally {
       setLoading(false);
     }
@@ -270,6 +271,7 @@ const Login = () => {
 
     setLoading(true);
     setError("");
+    setErrorInfo(null);
 
     try {
       await api.post("/auth/reset-password", {
@@ -278,11 +280,14 @@ const Login = () => {
       });
 
       setError("");
+      setErrorInfo(null);
       setShowPasswordReset(false);
       setResetData({ username: "", new_password: "", confirm_password: "" });
       alert("Password reset successfully! You can now login with your new password.");
     } catch (err) {
-      setError(getDetailedApiErrorMessage(err, "Password reset failed"));
+      const userFacing = getUserFacingApiError(err, "Password reset failed");
+      setError(userFacing.message);
+      setErrorInfo(userFacing);
     } finally {
       setLoading(false);
     }
@@ -320,6 +325,8 @@ const Login = () => {
                   </svg>
                   <p className="font-medium ml-3 text-red-300 text-sm">{error}</p>
                 </div>
+                {errorInfo?.requestId && <p className="mt-1 text-muted small">Reference: {errorInfo.requestId}</p>}
+                {errorInfo?.solutionUrl && <a className="small text-indigo-300" href={errorInfo.solutionUrl} target="_blank" rel="noreferrer">Get help</a>}
               </div>
             )}
 
@@ -399,6 +406,8 @@ const Login = () => {
                     </svg>
                     <p className="font-medium ml-3 text-red-300 text-sm">{error}</p>
                   </div>
+                  {errorInfo?.requestId && <p className="mt-1 text-muted small">Reference: {errorInfo.requestId}</p>}
+                  {errorInfo?.solutionUrl && <a className="small text-indigo-300" href={errorInfo.solutionUrl} target="_blank" rel="noreferrer">Get help</a>}
                 </div>
               )}
 

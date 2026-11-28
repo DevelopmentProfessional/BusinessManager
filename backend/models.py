@@ -167,6 +167,21 @@ class Company(BaseModel, table=True):
     registration_status: Optional[str] = Field(default="approved")  # pending | approved | denied
     registration_notes: Optional[str] = Field(default=None)
 
+
+class UserError(BaseModel, table=True):
+    """Sanitized, company-scoped errors that are safe to show in management UIs."""
+    __tablename__ = "user_error"
+    company_id: Optional[str] = Field(default=None, index=True)
+    user_id: Optional[UUID] = Field(default=None, index=True)
+    request_id: Optional[str] = Field(default=None, index=True)
+    operation: str = Field(index=True)
+    code: str = Field(index=True)
+    severity: str = Field(default="error", index=True)
+    message: str
+    solution_url: Optional[str] = Field(default=None)
+    resolved_at: Optional[datetime] = Field(default=None)
+
+
 # ─── 4 USER & AUTH MODELS ──────────────────────────────────────────────────────
 # User model for authentication (consolidated user/employee)
 class Department(BaseModel, table=True):

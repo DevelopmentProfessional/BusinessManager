@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeftIcon, EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
-import { authAPI, companiesAPI, getDetailedApiErrorMessage } from "../services/api";
+import { authAPI, companiesAPI, getUserFacingApiError } from "../services/api";
 import useStore from "../store/useStore";
 
 export default function Login() {
@@ -23,6 +23,7 @@ export default function Login() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [errorInfo, setErrorInfo] = useState(null);
   const [success, setSuccess] = useState(null);
   const [showPwd, setShowPwd] = useState(false);
   const [branding, setBranding] = useState(null);
@@ -58,6 +59,7 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
+    setErrorInfo(null);
     setSuccess(null);
     setLoading(true);
     try {
@@ -66,7 +68,9 @@ export default function Login() {
       await loadCart();
       navigate("/shop");
     } catch (err) {
-      setError(getDetailedApiErrorMessage(err, "Login failed"));
+      const userFacing = getUserFacingApiError(err, "Login failed");
+      setError(userFacing.message);
+      setErrorInfo(userFacing);
     } finally {
       setLoading(false);
     }
@@ -75,6 +79,7 @@ export default function Login() {
   async function handleRequestReset(e) {
     e.preventDefault();
     setError(null);
+    setErrorInfo(null);
     setSuccess(null);
     setLoading(true);
     try {
@@ -89,7 +94,9 @@ export default function Login() {
       setMode("reset");
       setSuccess(data?.reset_token ? `Reset token generated (expires in ${data.expires_in_minutes || 30} min).` : data?.message || "If this account exists, a reset token has been generated.");
     } catch (err) {
-      setError(getDetailedApiErrorMessage(err, "Could not start password reset"));
+      const userFacing = getUserFacingApiError(err, "Could not start password reset");
+      setError(userFacing.message);
+      setErrorInfo(userFacing);
     } finally {
       setLoading(false);
     }
@@ -98,6 +105,7 @@ export default function Login() {
   async function handleResetPassword(e) {
     e.preventDefault();
     setError(null);
+    setErrorInfo(null);
     setSuccess(null);
     setLoading(true);
     try {
@@ -106,7 +114,9 @@ export default function Login() {
       setForm((f) => ({ ...f, email: resetData.email, company_id: resetData.company_id, password: "" }));
       setMode("login");
     } catch (err) {
-      setError(getDetailedApiErrorMessage(err, "Could not reset password"));
+      const userFacing = getUserFacingApiError(err, "Could not reset password");
+      setError(userFacing.message);
+      setErrorInfo(userFacing);
     } finally {
       setLoading(false);
     }
@@ -400,6 +410,12 @@ export default function Login() {
                 }}
               >
                 {error}
+                {errorInfo?.requestId && <div style={{ marginTop: 4, color: "#64748b", fontSize: "0.75rem" }}>Reference: {errorInfo.requestId}</div>}
+                {errorInfo?.solutionUrl && (
+                  <a href={errorInfo.solutionUrl} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 4, color: primaryColor }}>
+                    Get help
+                  </a>
+                )}
               </div>
             )}
             {success && (

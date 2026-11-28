@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { fetchJson, getUserFacingError } from "../services/errors";
 
 const normalizeApiBase = (value) => {
   const raw = (value || "/api/v1").trim();
@@ -69,6 +70,9 @@ export default function CompanyManagement() {
   const [filter, setFilter] = useState("all");
   const [companyUsers, setCompanyUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
+  const [companyErrors, setCompanyErrors] = useState([]);
+  const [errorsLoading, setErrorsLoading] = useState(false);
+  const [errorsLoadError, setErrorsLoadError] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
   const [credentialSaving, setCredentialSaving] = useState(false);
   const [credentialForm, setCredentialForm] = useState({
@@ -136,20 +140,16 @@ export default function CompanyManagement() {
 
     setCreatingCompany(true);
     try {
-      const res = await fetch(`${API}/register`, {
+      const { data } = await fetchJson(`${API}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.detail || "Failed to create company");
-      }
       showToast(`Created ${data.company_id}. It is pending approval.`, "success");
       resetCreateForm();
       await load();
     } catch (e) {
-      setCreateError(e.message || "Failed to create company");
+      setCreateError(getUserFacingError(e, "Failed to create company").message);
     } finally {
       setCreatingCompany(false);
     }
@@ -157,22 +157,15 @@ export default function CompanyManagement() {
 
   const seedTemplatesForExistingCompanies = async () => {
     try {
-      const res = await fetch(`${API}/templates/backfill`, {
+      const { data } = await fetchJson(`${API}/templates/backfill`, {
         method: "POST",
         headers: authHeaders(),
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        logout();
-        return;
-      }
-      if (!res.ok) {
-        throw new Error(data.detail || "Failed to backfill templates");
-      }
       const seededCount = data?.seeded_companies ? Object.keys(data.seeded_companies).length : 0;
       showToast(seededCount ? `Seeded templates for ${seededCount} companies.` : "Templates already existed for all companies.", "success");
     } catch (e) {
-      showToast(e.message || "Failed to backfill templates", "error");
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to backfill templates").message, "error");
     }
   };
 
@@ -180,15 +173,14 @@ export default function CompanyManagement() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API}/companies`, { headers: authHeaders() });
-      if (res.status === 401) {
+      const { data } = await fetchJson(`${API}/companies`, { headers: authHeaders() });
+      setCompanies(data);
+    } catch (e) {
+      if (e.status === 401) {
         logout();
         return;
       }
-      if (!res.ok) throw new Error("Failed to load companies");
-      setCompanies(await res.json());
-    } catch (e) {
-      setError(e.message);
+      setError(getUserFacingError(e, "Failed to load companies").message);
     } finally {
       setLoading(false);
     }
@@ -201,24 +193,33 @@ export default function CompanyManagement() {
   const loadCompanyUsers = async (companyId) => {
     setUsersLoading(true);
     try {
-      const res = await fetch(`${API}/companies/${encodeURIComponent(companyId)}/users`, {
+      const { data } = await fetchJson(`${API}/companies/${encodeURIComponent(companyId)}/users`, {
         headers: authHeaders(),
       });
-      if (res.status === 401) {
-        logout();
-        return;
-      }
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.detail || "Failed to load company users");
-      }
-      const users = await res.json();
-      setCompanyUsers(Array.isArray(users) ? users : []);
+      setCompanyUsers(Array.isArray(data) ? data : []);
     } catch (e) {
-      showToast(e.message || "Failed to load company users", "error");
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to load company users").message, "error");
       setCompanyUsers([]);
     } finally {
       setUsersLoading(false);
+    }
+  };
+
+  const loadCompanyErrors = async (companyId) => {
+    setErrorsLoading(true);
+    setErrorsLoadError(null);
+    try {
+      const { data } = await fetchJson(`${API}/companies/${encodeURIComponent(companyId)}/errors`, {
+        headers: authHeaders(),
+      });
+      setCompanyErrors(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setCompanyErrors([]);
+      if (e.status === 401) logout();
+      else setErrorsLoadError(getUserFacingError(e, "Failed to load company errors").message);
+    } finally {
+      setErrorsLoading(false);
     }
   };
 
@@ -228,7 +229,9 @@ export default function CompanyManagement() {
     setModalCategory(company.business_category || "salon_spa");
     setEditingUser(null);
     setCredentialForm({ username: "", password: "", force_password_reset: false });
+    setCompanyErrors([]);
     await loadCompanyUsers(company.company_id);
+    await loadCompanyErrors(company.company_id);
   };
 
   const closeReview = () => {
@@ -236,6 +239,8 @@ export default function CompanyManagement() {
     setNotes("");
     setModalCategory("salon_spa");
     setCompanyUsers([]);
+    setCompanyErrors([]);
+    setErrorsLoadError(null);
     setEditingUser(null);
     setCredentialForm({ username: "", password: "", force_password_reset: false });
   };
@@ -279,25 +284,18 @@ export default function CompanyManagement() {
 
     setCredentialSaving(true);
     try {
-      const res = await fetch(`${API}/companies/${encodeURIComponent(selected.company_id)}/users/${encodeURIComponent(editingUser.id)}/credentials`, {
+      const { data } = await fetchJson(`${API}/companies/${encodeURIComponent(selected.company_id)}/users/${encodeURIComponent(editingUser.id)}/credentials`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(payload),
       });
-      if (res.status === 401) {
-        logout();
-        return;
-      }
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.detail || "Failed to update credentials");
-      }
 
       showToast(`Updated credentials for ${nextUsername}.`, "success");
       await loadCompanyUsers(selected.company_id);
       cancelCredentialEditor();
     } catch (e) {
-      showToast(e.message || "Failed to update credentials", "error");
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to update credentials").message, "error");
     } finally {
       setCredentialSaving(false);
     }
@@ -307,24 +305,17 @@ export default function CompanyManagement() {
     if (!selected) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API}/companies/${selected.company_id}/status`, {
+      const { data } = await fetchJson(`${API}/companies/${selected.company_id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ status, notes, business_category: modalCategory }),
       });
-      if (res.status === 401) {
-        logout();
-        return;
-      }
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.detail || "Update failed");
-      }
-      showToast(`"${selected.company_id}" ${status}.`, status === "approved" ? "success" : "warn");
+      showToast(data.message || `"${selected.company_id}" ${status}.`, status === "approved" ? "success" : "warn");
       closeReview();
       load();
     } catch (e) {
-      showToast(e.message, "error");
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to update company").message, "error");
     } finally {
       setSaving(false);
     }
@@ -591,6 +582,42 @@ export default function CompanyManagement() {
                   )}
                 </div>
 
+                <div style={s.errorPanel}>
+                  <div style={s.userPanelTitle}>Recent Processing Errors</div>
+                  <p style={s.userPanelHint}>Safe support details for this company. Technical server logs remain restricted to administrators.</p>
+                  {errorsLoading && <div style={s.userPanelHint}>Loading error history...</div>}
+                  {!errorsLoading && errorsLoadError && (
+                    <div style={s.errorBox}>
+                      {errorsLoadError}{" "}
+                      <button style={s.retryBtn} onClick={() => loadCompanyErrors(selected.company_id)}>
+                        Retry
+                      </button>
+                    </div>
+                  )}
+                  {!errorsLoading && !errorsLoadError && companyErrors.length === 0 && <div style={s.userPanelHint}>No recorded processing errors for this company.</div>}
+                  {!errorsLoading && !errorsLoadError && companyErrors.length > 0 && (
+                    <div style={s.errorList}>
+                      {companyErrors.map((companyError) => (
+                        <div key={companyError.id} style={s.errorItem}>
+                          <div style={s.errorItemHeader}>
+                            <strong>{companyError.message}</strong>
+                            <span style={s.errorCode}>{companyError.code}</span>
+                          </div>
+                          <div style={s.userMeta}>
+                            {companyError.operation} · {new Date(companyError.created_at).toLocaleString()}
+                            {companyError.request_id ? ` · Ref: ${companyError.request_id}` : ""}
+                          </div>
+                          {companyError.solution_url && (
+                            <a href={companyError.solution_url} target="_blank" rel="noreferrer" style={s.supportLink}>
+                              Get help
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <div style={{ marginBottom: "1.25rem" }}>
                   <label style={s.notesLabel}>Business Category</label>
                   <select
@@ -793,6 +820,18 @@ const s = {
     fontSize: "0.85rem",
     color: "#64748b",
   },
+  errorPanel: {
+    marginBottom: "1.25rem",
+    border: "1px solid #fed7aa",
+    borderRadius: "0.5rem",
+    padding: "0.9rem",
+    background: "#fff7ed",
+  },
+  errorList: { display: "flex", flexDirection: "column", gap: "0.5rem" },
+  errorItem: { background: "#fff", border: "1px solid #fed7aa", borderRadius: "0.4rem", padding: "0.6rem 0.7rem" },
+  errorItemHeader: { display: "flex", justifyContent: "space-between", gap: "0.75rem", alignItems: "flex-start", color: "#9a3412", fontSize: "0.82rem" },
+  errorCode: { color: "#c2410c", fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" },
+  supportLink: { color: "#4f46e5", fontSize: "0.78rem", fontWeight: 600 },
   userList: {
     display: "flex",
     flexDirection: "column",

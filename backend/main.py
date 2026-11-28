@@ -29,6 +29,7 @@
 import os
 import sys
 import logging
+from uuid import uuid4
 
 # Ensure the project root is on sys.path so 'backend' package is importable
 _this_dir = os.path.dirname(os.path.abspath(__file__))
@@ -101,6 +102,16 @@ app = FastAPI(
     description="A comprehensive business management system API",
     version="1.0.0"
 )
+
+
+@app.middleware("http")
+async def add_request_id(request: Request, call_next):
+    """Attach a non-sensitive support reference to every API response."""
+    request.state.request_id = uuid4().hex[:16]
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request.state.request_id
+    return response
+
 
 _inventory_scheduler: BackgroundScheduler | None = None
 
