@@ -8,14 +8,16 @@ const isSafeMessage = (value) => {
 export function getUserFacingError(error, fallback = "We could not complete this operation.") {
   const status = error?.response?.status || error?.status;
   const data = error?.response?.data || error?.data || {};
-  const candidates = [data.detail, data.message].flatMap((value) => (Array.isArray(value) ? value : [value]));
+  const detail = data.detail?.message || data.detail;
+  const technicalDetail = data.technical_detail || data.detail?.technical_detail || null;
+  const candidates = [detail, data.message].flatMap((value) => (Array.isArray(value) ? value : [value]));
   const serverMessage = candidates.map((value) => (typeof value === "object" ? value?.msg : value)).find(isSafeMessage);
   let message = fallback;
 
   if (!error) {
     message = fallback;
   } else if (!status) {
-    message = "We could not connect to the server. Check your connection and try again.";
+    message = error.diagnostic && error.message ? `Network error: ${error.message}` : "We could not connect to the server. Check your connection and try again.";
   } else if (status === 401) {
     message = "Your sign-in could not be verified. Check your credentials and try again.";
   } else if (status === 403) {
@@ -26,6 +28,8 @@ export function getUserFacingError(error, fallback = "We could not complete this
     message = serverMessage || "This request conflicts with information that already exists.";
   } else if (status === 400 || status === 422) {
     message = serverMessage || "Some of the information could not be processed. Review the form and try again.";
+  } else if (error?.diagnostic && technicalDetail) {
+    message = technicalDetail;
   } else if (status >= 500) {
     message = "We could not complete this operation. Please try again.";
   } else if (serverMessage) {
@@ -36,19 +40,28 @@ export function getUserFacingError(error, fallback = "We could not complete this
 
   return {
     message,
+    technicalDetail,
     requestId: error?.response?.headers?.get?.("x-request-id") || error?.requestId || data.request_id || null,
     solutionUrl: data.solution_url || import.meta.env.VITE_SUPPORT_URL || null,
   };
 }
 
 export async function fetchJson(url, options = {}) {
-  const response = await fetch(url, options);
+  const { diagnostic = false, ...requestOptions } = options;
+  let response;
+  try {
+    response = await fetch(url, requestOptions);
+  } catch (error) {
+    error.diagnostic = diagnostic;
+    throw error;
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error("Request failed");
     error.status = response.status;
     error.data = data;
     error.requestId = response.headers.get("x-request-id");
+    error.diagnostic = diagnostic;
     throw error;
   }
   return { response, data };

@@ -2608,11 +2608,14 @@ footer[aria-label="Actions"] {
 
 @media (max-width: 64rem) {
   .app-footer-search > .app-footer-padding,
-  .schedule-footer,
   .profile-footer-nav,
   .app-form-footer,
   .app-standard-footer {
     padding-bottom: env(safe-area-inset-bottom, 0rem) !important;
+  }
+
+  .schedule-footer {
+    padding-bottom: calc(var(--app-footer-padding-y) + env(safe-area-inset-bottom, 0rem)) !important;
   }
 }
 

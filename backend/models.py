@@ -178,6 +178,7 @@ class UserError(BaseModel, table=True):
     code: str = Field(index=True)
     severity: str = Field(default="error", index=True)
     message: str
+    technical_detail: Optional[str] = Field(default=None)
     solution_url: Optional[str] = Field(default=None)
     resolved_at: Optional[datetime] = Field(default=None)
 

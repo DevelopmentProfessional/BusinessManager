@@ -70,9 +70,6 @@ export default function CompanyManagement() {
   const [filter, setFilter] = useState("all");
   const [companyUsers, setCompanyUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
-  const [companyErrors, setCompanyErrors] = useState([]);
-  const [errorsLoading, setErrorsLoading] = useState(false);
-  const [errorsLoadError, setErrorsLoadError] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
   const [credentialSaving, setCredentialSaving] = useState(false);
   const [credentialForm, setCredentialForm] = useState({
@@ -142,8 +139,9 @@ export default function CompanyManagement() {
     try {
       const { data } = await fetchJson(`${API}/register`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders(), "X-Company-Creation-Diagnostics": "true" },
         body: JSON.stringify(payload),
+        diagnostic: true,
       });
       showToast(`Created ${data.company_id}. It is pending approval.`, "success");
       resetCreateForm();
@@ -160,6 +158,7 @@ export default function CompanyManagement() {
       const { data } = await fetchJson(`${API}/templates/backfill`, {
         method: "POST",
         headers: authHeaders(),
+        diagnostic: true,
       });
       const seededCount = data?.seeded_companies ? Object.keys(data.seeded_companies).length : 0;
       showToast(seededCount ? `Seeded templates for ${seededCount} companies.` : "Templates already existed for all companies.", "success");
@@ -173,7 +172,7 @@ export default function CompanyManagement() {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await fetchJson(`${API}/companies`, { headers: authHeaders() });
+      const { data } = await fetchJson(`${API}/companies`, { headers: authHeaders(), diagnostic: true });
       setCompanies(data);
     } catch (e) {
       if (e.status === 401) {
@@ -195,6 +194,7 @@ export default function CompanyManagement() {
     try {
       const { data } = await fetchJson(`${API}/companies/${encodeURIComponent(companyId)}/users`, {
         headers: authHeaders(),
+        diagnostic: true,
       });
       setCompanyUsers(Array.isArray(data) ? data : []);
     } catch (e) {
@@ -206,32 +206,13 @@ export default function CompanyManagement() {
     }
   };
 
-  const loadCompanyErrors = async (companyId) => {
-    setErrorsLoading(true);
-    setErrorsLoadError(null);
-    try {
-      const { data } = await fetchJson(`${API}/companies/${encodeURIComponent(companyId)}/errors`, {
-        headers: authHeaders(),
-      });
-      setCompanyErrors(Array.isArray(data) ? data : []);
-    } catch (e) {
-      setCompanyErrors([]);
-      if (e.status === 401) logout();
-      else setErrorsLoadError(getUserFacingError(e, "Failed to load company errors").message);
-    } finally {
-      setErrorsLoading(false);
-    }
-  };
-
   const openReview = async (company) => {
     setSelected(company);
     setNotes(company.registration_notes || "");
     setModalCategory(company.business_category || "salon_spa");
     setEditingUser(null);
     setCredentialForm({ username: "", password: "", force_password_reset: false });
-    setCompanyErrors([]);
     await loadCompanyUsers(company.company_id);
-    await loadCompanyErrors(company.company_id);
   };
 
   const closeReview = () => {
@@ -239,8 +220,6 @@ export default function CompanyManagement() {
     setNotes("");
     setModalCategory("salon_spa");
     setCompanyUsers([]);
-    setCompanyErrors([]);
-    setErrorsLoadError(null);
     setEditingUser(null);
     setCredentialForm({ username: "", password: "", force_password_reset: false });
   };
@@ -288,6 +267,7 @@ export default function CompanyManagement() {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(payload),
+        diagnostic: true,
       });
 
       showToast(`Updated credentials for ${nextUsername}.`, "success");
@@ -309,6 +289,7 @@ export default function CompanyManagement() {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ status, notes, business_category: modalCategory }),
+        diagnostic: true,
       });
       showToast(data.message || `"${selected.company_id}" ${status}.`, status === "approved" ? "success" : "warn");
       closeReview();
@@ -391,17 +372,6 @@ export default function CompanyManagement() {
             Reset
           </button>
         </div>
-      </div>
-
-      {/* HEADER */}
-      <div style={s.topBar}>
-        <div>
-          <h1 style={s.title}>Company Creation Portal</h1>
-          <p style={s.sub}>Review registrations and manage company access.</p>
-        </div>
-        <button style={s.logoutBtn} onClick={logout}>
-          Sign Out
-        </button>
       </div>
 
       {/* FILTER TABS */}
@@ -582,42 +552,6 @@ export default function CompanyManagement() {
                   )}
                 </div>
 
-                <div style={s.errorPanel}>
-                  <div style={s.userPanelTitle}>Recent Processing Errors</div>
-                  <p style={s.userPanelHint}>Safe support details for this company. Technical server logs remain restricted to administrators.</p>
-                  {errorsLoading && <div style={s.userPanelHint}>Loading error history...</div>}
-                  {!errorsLoading && errorsLoadError && (
-                    <div style={s.errorBox}>
-                      {errorsLoadError}{" "}
-                      <button style={s.retryBtn} onClick={() => loadCompanyErrors(selected.company_id)}>
-                        Retry
-                      </button>
-                    </div>
-                  )}
-                  {!errorsLoading && !errorsLoadError && companyErrors.length === 0 && <div style={s.userPanelHint}>No recorded processing errors for this company.</div>}
-                  {!errorsLoading && !errorsLoadError && companyErrors.length > 0 && (
-                    <div style={s.errorList}>
-                      {companyErrors.map((companyError) => (
-                        <div key={companyError.id} style={s.errorItem}>
-                          <div style={s.errorItemHeader}>
-                            <strong>{companyError.message}</strong>
-                            <span style={s.errorCode}>{companyError.code}</span>
-                          </div>
-                          <div style={s.userMeta}>
-                            {companyError.operation} · {new Date(companyError.created_at).toLocaleString()}
-                            {companyError.request_id ? ` · Ref: ${companyError.request_id}` : ""}
-                          </div>
-                          {companyError.solution_url && (
-                            <a href={companyError.solution_url} target="_blank" rel="noreferrer" style={s.supportLink}>
-                              Get help
-                            </a>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
                 <div style={{ marginBottom: "1.25rem" }}>
                   <label style={s.notesLabel}>Business Category</label>
                   <select
@@ -681,19 +615,6 @@ const s = {
   createActions: { display: "flex", gap: "0.75rem", marginTop: "0.9rem", flexWrap: "wrap" },
   createBtn: { padding: "0.7rem 1rem", background: "#4f46e5", color: "#fff", border: "none", borderRadius: "0.375rem", fontWeight: 700, cursor: "pointer" },
   createResetBtn: { padding: "0.7rem 1rem", background: "#fff", color: "#475569", border: "1px solid #cbd5e1", borderRadius: "0.375rem", fontWeight: 700, cursor: "pointer" },
-  topBar: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.5rem" },
-  title: { fontSize: "1.75rem", fontWeight: 700, color: "#0f172a", marginBottom: "0.25rem" },
-  sub: { color: "#64748b", fontSize: "0.875rem" },
-  logoutBtn: {
-    padding: "0.5rem 1rem",
-    background: "none",
-    border: "1px solid #cbd5e1",
-    borderRadius: "0.375rem",
-    cursor: "pointer",
-    fontWeight: 600,
-    fontSize: "0.85rem",
-    color: "#64748b",
-  },
   tabs: { display: "flex", gap: "0.5rem", marginBottom: "1.5rem", flexWrap: "wrap", alignItems: "center" },
   tab: {
     padding: "0.5rem 1rem",
@@ -820,18 +741,6 @@ const s = {
     fontSize: "0.85rem",
     color: "#64748b",
   },
-  errorPanel: {
-    marginBottom: "1.25rem",
-    border: "1px solid #fed7aa",
-    borderRadius: "0.5rem",
-    padding: "0.9rem",
-    background: "#fff7ed",
-  },
-  errorList: { display: "flex", flexDirection: "column", gap: "0.5rem" },
-  errorItem: { background: "#fff", border: "1px solid #fed7aa", borderRadius: "0.4rem", padding: "0.6rem 0.7rem" },
-  errorItemHeader: { display: "flex", justifyContent: "space-between", gap: "0.75rem", alignItems: "flex-start", color: "#9a3412", fontSize: "0.82rem" },
-  errorCode: { color: "#c2410c", fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" },
-  supportLink: { color: "#4f46e5", fontSize: "0.78rem", fontWeight: 600 },
   userList: {
     display: "flex",
     flexDirection: "column",

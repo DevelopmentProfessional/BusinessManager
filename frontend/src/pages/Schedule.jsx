@@ -33,7 +33,7 @@
  *   [12] Touch / Swipe        — handleTouchStart, handleTouchMove, handleTouchEnd —
  *                               swipe gesture navigation with visual feedback and cooldown
  *   [13] Render Helpers       — isCurrentMonth, getAppointmentsForDate, getOutOfOfficeForDate
- *   [14] Render               — Attendance widget, header clock, calendar grid (month/week/day),
+ *   [14] Render               — Attendance widget, header date, calendar grid (month/week/day),
  *                               footer toolbar, appointment modal, reminder modal,
  *                               filter modal, overlap modal, and inline CSS styles
  *
@@ -1024,8 +1024,7 @@ export default function Schedule() {
 
         {/* Header with clock */}
         <div className="align-items-center d-flex justify-content-between mb-2 p-1 schedule-header-bar">
-          <div className="schedule-clock">
-            <span className="clock-time">{currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })}</span>
+          <div className="schedule-date">
             <span className="clock-date">{currentTime.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
           </div>
           <div className="align-items-center d-flex gap-2 ms-auto">
@@ -1732,18 +1731,11 @@ export default function Schedule() {
           display: flex;
         }
 
-        .schedule-clock {
+        .schedule-date {
           display: flex;
           flex-direction: column;
           align-items: flex-start;
           min-width: 100px;
-        }
-        
-        .clock-time {
-          font-size: 24px;
-          font-weight: 700;
-          color: ${isDarkMode ? "#60a5fa" : "#2563eb"};
-          line-height: 1.1;
         }
         
         .clock-date {

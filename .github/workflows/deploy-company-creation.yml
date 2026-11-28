@@ -7,6 +7,7 @@ on:
       - Document-Management
     paths:
       - "CompanyCreation/**"
+      - "frontend/src/index.css"
   workflow_dispatch:
 
 concurrency:

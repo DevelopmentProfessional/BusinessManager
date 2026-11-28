@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 from dataclasses import dataclass
 from typing import Optional
 from uuid import UUID
@@ -22,6 +23,17 @@ class UserErrorInfo:
     message: str
     severity: str = "error"
     solution_url: Optional[str] = None
+
+
+_SENSITIVE_DETAIL_PATTERN = re.compile(
+    r"(?i)\b(password|password_hash|secret|token|authorization|database_url|api_key)\b\s*[:=]\s*[^,\s;]+"
+)
+
+
+def technical_error_detail(error: Exception) -> str:
+    """Return bounded diagnostics with common credential values redacted."""
+    detail = f"{type(error).__name__}: {error}"
+    return _SENSITIVE_DETAIL_PATTERN.sub(r"\1=[redacted]", detail)[:2000]
 
 
 def _support_url() -> Optional[str]:
@@ -55,6 +67,7 @@ def record_user_error(
     request_id: Optional[str],
     status_code: Optional[int] = None,
     user_id: Optional[UUID] = None,
+    technical_detail: Optional[str] = None,
 ) -> UserErrorInfo:
     info = classify_user_error(status_code)
     try:
@@ -67,6 +80,7 @@ def record_user_error(
                 code=info.code,
                 severity=info.severity,
                 message=info.message,
+                technical_detail=technical_detail,
                 solution_url=info.solution_url,
             )
         )

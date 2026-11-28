@@ -17,7 +17,7 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlmodel import Session, select, text
 from pydantic import BaseModel
@@ -42,16 +42,17 @@ try:
     from backend.models import Company, User, UserRole
     from backend.company_scaffold import seed_company_scaffold
     from backend.company_scaffold import seed_document_templates_for_all_companies
-    from backend.user_errors import list_company_errors, record_user_error
+    from backend.user_errors import list_company_errors, record_user_error, technical_error_detail
 except ModuleNotFoundError:
     from database import get_session
     from models import Company, User, UserRole
     from company_scaffold import seed_company_scaffold
     from company_scaffold import seed_document_templates_for_all_companies
-    from user_errors import list_company_errors, record_user_error
+    from user_errors import list_company_errors, record_user_error, technical_error_detail
 
 router = APIRouter(prefix="/company-registration", tags=["company-registration"])
 basic_auth = HTTPBasic()
+optional_basic_auth = HTTPBasic(auto_error=False)
 logger = logging.getLogger(__name__)
 
 
@@ -130,6 +131,7 @@ class CompanyErrorInfo(BaseModel):
     code: str
     severity: str
     message: str
+    technical_detail: Optional[str] = None
     solution_url: Optional[str] = None
     created_at: str
 
@@ -274,6 +276,14 @@ def require_company_creation_auth(
     return credentials.username
 
 
+def _is_company_creation_admin(credentials: Optional[HTTPBasicCredentials]) -> bool:
+    if credentials is None:
+        return False
+    expected_username = os.getenv("COMPANY_CREATION_ADMIN_USERNAME", "")
+    expected_password = os.getenv("COMPANY_CREATION_ADMIN_PASSWORD", "")
+    return secrets.compare_digest(credentials.username, expected_username) and secrets.compare_digest(credentials.password, expected_password)
+
+
 def _request_id(request: Request) -> Optional[str]:
     return getattr(request.state, "request_id", None)
 
@@ -289,6 +299,8 @@ def _error_headers(request: Request) -> dict[str, str]:
 def register_company(
     req: CompanyRegistrationRequest,
     request: Request,
+    diagnostics: bool = Header(default=False, alias="X-Company-Creation-Diagnostics"),
+    credentials: Optional[HTTPBasicCredentials] = Depends(optional_basic_auth),
     session: Session = Depends(get_session)
 ):
     """
@@ -378,7 +390,7 @@ def register_company(
             detail=exc.detail,
             headers={**(exc.headers or {}), **_error_headers(request)},
         )
-    except Exception:
+    except Exception as exc:
         session.rollback()
         logger.exception("Company registration failed")
         info = record_user_error(
@@ -387,10 +399,15 @@ def register_company(
             operation="company_registration",
             request_id=_request_id(request),
             status_code=500,
+            technical_detail=technical_error_detail(exc),
         )
         raise HTTPException(
             status_code=500,
-            detail=info.message,
+            detail=(
+                {"message": info.message, "technical_detail": technical_error_detail(exc), "request_id": _request_id(request)}
+                if diagnostics and _is_company_creation_admin(credentials)
+                else info.message
+            ),
             headers=_error_headers(request),
         )
 
@@ -432,7 +449,7 @@ def list_companies(
                 employee_count=len(users),
             ))
         return result
-    except Exception:
+    except Exception as exc:
         logger.exception("Failed to list companies")
         info = record_user_error(
             session,
@@ -440,8 +457,13 @@ def list_companies(
             operation="list_companies",
             request_id=_request_id(request),
             status_code=500,
+            technical_detail=technical_error_detail(exc),
         )
-        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
+        raise HTTPException(
+            status_code=500,
+            detail={"message": info.message, "technical_detail": technical_error_detail(exc), "request_id": _request_id(request)},
+            headers=_error_headers(request),
+        )
 
 
 @router.get("/companies/{company_id}/errors", response_model=List[CompanyErrorInfo])
@@ -464,6 +486,7 @@ def get_company_errors(
             code=error.code,
             severity=error.severity,
             message=error.message,
+            technical_detail=error.technical_detail,
             solution_url=error.solution_url,
             created_at=error.created_at.isoformat(),
         )
@@ -534,7 +557,7 @@ def update_company_status(
         session.add(company)
         session.commit()
         session.refresh(company)
-    except Exception:
+    except Exception as exc:
         session.rollback()
         logger.exception("Failed to update company status")
         info = record_user_error(
@@ -543,8 +566,13 @@ def update_company_status(
             operation="update_company_status",
             request_id=_request_id(request),
             status_code=500,
+            technical_detail=technical_error_detail(exc),
         )
-        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
+        raise HTTPException(
+            status_code=500,
+            detail={"message": info.message, "technical_detail": technical_error_detail(exc), "request_id": _request_id(request)},
+            headers=_error_headers(request),
+        )
 
     status_label = company.registration_status or "updated"
     return {
@@ -585,7 +613,7 @@ def list_company_users(
             )
             for user in users
         ]
-    except Exception:
+    except Exception as exc:
         session.rollback()
         logger.exception("Failed to list company users")
         info = record_user_error(
@@ -594,8 +622,13 @@ def list_company_users(
             operation="list_company_users",
             request_id=_request_id(request),
             status_code=500,
+            technical_detail=technical_error_detail(exc),
         )
-        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
+        raise HTTPException(
+            status_code=500,
+            detail={"message": info.message, "technical_detail": technical_error_detail(exc), "request_id": _request_id(request)},
+            headers=_error_headers(request),
+        )
 
 
 @router.post("/templates/backfill")
@@ -613,7 +646,7 @@ def backfill_company_templates(
             "seeded_companies": seeded_by_company,
             "seeded_count": sum(seeded_by_company.values()) if seeded_by_company else 0,
         }
-    except Exception:
+    except Exception as exc:
         session.rollback()
         logger.exception("Template backfill failed")
         info = record_user_error(
@@ -622,8 +655,13 @@ def backfill_company_templates(
             operation="template_backfill",
             request_id=_request_id(request),
             status_code=500,
+            technical_detail=technical_error_detail(exc),
         )
-        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
+        raise HTTPException(
+            status_code=500,
+            detail={"message": info.message, "technical_detail": technical_error_detail(exc), "request_id": _request_id(request)},
+            headers=_error_headers(request),
+        )
 
 
 @router.patch("/companies/{company_id}/users/{user_id}/credentials", response_model=CompanyUserInfo)
@@ -688,7 +726,7 @@ def update_company_user_credentials(
     except HTTPException:
         session.rollback()
         raise
-    except Exception:
+    except Exception as exc:
         session.rollback()
         logger.exception("Failed to update company user credentials")
         info = record_user_error(
@@ -697,8 +735,13 @@ def update_company_user_credentials(
             operation="update_company_user_credentials",
             request_id=_request_id(request),
             status_code=500,
+            technical_detail=technical_error_detail(exc),
         )
-        raise HTTPException(status_code=500, detail=info.message, headers=_error_headers(request))
+        raise HTTPException(
+            status_code=500,
+            detail={"message": info.message, "technical_detail": technical_error_detail(exc), "request_id": _request_id(request)},
+            headers=_error_headers(request),
+        )
 
     return CompanyUserInfo(
         id=str(user.id),
