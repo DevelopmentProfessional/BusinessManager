@@ -12,6 +12,8 @@ on:
       - ".dockerignore"
       - "appspec.yml"
       - "scripts/**"
+      - "setup_server.sh"
+      - ".github/workflows/deploy-backend.yml"
   workflow_dispatch:
 
 concurrency:
