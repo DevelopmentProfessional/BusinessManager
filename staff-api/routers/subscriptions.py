@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from auth import get_current_user, get_current_company_id
+from routers.auth import get_current_user, get_current_company_id
 from database import get_session
 from models import Client, ClientMembership, Membership, Service, User
 
