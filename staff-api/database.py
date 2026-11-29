@@ -2126,6 +2126,7 @@ def create_db_and_tables():
     _ensure_inventory_image_table_if_needed()
     _ensure_service_duration_column_if_needed()
     _ensure_service_sale_type_columns_if_needed()
+    _ensure_membership_workflow_columns_if_needed()
     _ensure_schedule_extra_columns_if_needed()
     _ensure_user_extra_columns_if_needed()
     _ensure_signature_columns_if_needed()
@@ -2511,6 +2512,33 @@ def _ensure_service_sale_type_columns_if_needed():
             if column not in columns:
                 conn.execute(text(f"ALTER TABLE service ADD COLUMN {column} {definition}"))
                 print(f"  + Added column service.{column}")
+
+
+def _ensure_membership_workflow_columns_if_needed():
+    """Add service provenance and client subscription request metadata."""
+    with engine.begin() as conn:
+        for table, additions in {
+            "membership": {"service_id": "UUID DEFAULT NULL"},
+            "client_membership": {
+                "source_type": "VARCHAR DEFAULT NULL",
+                "source_id": "VARCHAR DEFAULT NULL",
+                "request_notes": "TEXT DEFAULT NULL",
+            },
+        }.items():
+            exists = conn.execute(text(
+                "SELECT EXISTS (SELECT FROM information_schema.tables "
+                f"WHERE table_schema='public' AND table_name='{table}')"
+            )).scalar()
+            if not exists:
+                continue
+            columns = {row[0] for row in conn.execute(text(
+                "SELECT column_name FROM information_schema.columns "
+                f"WHERE table_schema='public' AND table_name='{table}'"
+            )).fetchall()}
+            for column, definition in additions.items():
+                if column not in columns:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))
+                    print(f"  + Added column {table}.{column}")
 
 
 # ─── 10 MIGRATION: SCHEDULE COLUMNS ────────────────────────────────────────────

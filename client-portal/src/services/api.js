@@ -215,6 +215,11 @@ export const authAPI = {
   updateMe: (data) => api.patch("/auth/me", data).then((r) => r.data),
 };
 
+export const subscriptionsAPI = {
+  getAll: () => api.get("/subscriptions").then((r) => r.data),
+  request: (data) => api.post("/subscriptions", data).then((r) => r.data),
+};
+
 // ── Catalog ───────────────────────────────────────────────────────────────────
 function toArray(data) {
   if (Array.isArray(data)) return data;

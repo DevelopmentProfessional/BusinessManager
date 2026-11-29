@@ -337,6 +337,7 @@ class Membership(BaseModel, table=True):
     is_active: bool = Field(default=True)
     payment_gateway_plan_id: Optional[str] = Field(default=None)
     external_reference: Optional[str] = Field(default=None)
+    service_id: Optional[UUID] = Field(default=None, index=True)
     company_id: Optional[str] = Field(default=None, index=True)
 
 
@@ -355,6 +356,9 @@ class ClientMembership(BaseModel, table=True):
     price_override: Optional[float] = Field(default=None, ge=0)
     lock_term_count_override: Optional[int] = Field(default=None, ge=0)
     lock_term_unit_override: Optional[str] = Field(default=None)
+    source_type: Optional[str] = Field(default=None)
+    source_id: Optional[str] = Field(default=None)
+    request_notes: Optional[str] = Field(default=None)
     company_id: Optional[str] = Field(default=None, index=True)
 
 

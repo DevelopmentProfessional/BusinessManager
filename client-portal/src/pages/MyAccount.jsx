@@ -1,12 +1,12 @@
 /**
  * MY ACCOUNT — Modern profile + membership card.
  */
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Layout from './components/Layout'
 import { UserCircleIcon, StarIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline'
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid'
-import { authAPI } from '../services/api'
+import { authAPI, subscriptionsAPI } from '../services/api'
 import useStore from '../store/useStore'
 
 const TIER_CONFIG = {
@@ -52,6 +52,17 @@ export default function MyAccount() {
     address: client?.address || '',
   })
   const [saving, setSaving] = useState(false)
+  const [subscriptions, setSubscriptions] = useState([])
+  const [subscriptionsLoading, setSubscriptionsLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    subscriptionsAPI.getAll()
+      .then((items) => { if (active) setSubscriptions(Array.isArray(items) ? items : []) })
+      .catch(() => { if (active) setSubscriptions([]) })
+      .finally(() => { if (active) setSubscriptionsLoading(false) })
+    return () => { active = false }
+  }, [])
 
   async function handleSave(e) {
     e.preventDefault()
@@ -130,6 +141,37 @@ export default function MyAccount() {
 
         {/* ── Profile form ────────────────────────────────────── */}
         <div style={{ padding: '20px 16px 0' }}>
+          <div style={{
+            background: '#fff', borderRadius: '1rem',
+            boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+            padding: '20px', marginBottom: 16,
+          }}>
+            <h3 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#111827', margin: '0 0 12px' }}>
+              Subscriptions
+            </h3>
+            {subscriptionsLoading && <p style={{ fontSize: '0.82rem', color: '#6b7280', margin: 0 }}>Loading subscriptions…</p>}
+            {!subscriptionsLoading && subscriptions.length === 0 && (
+              <p style={{ fontSize: '0.82rem', color: '#6b7280', margin: 0 }}>
+                No subscription requests yet. Subscription access is reviewed by the company team.
+              </p>
+            )}
+            {!subscriptionsLoading && subscriptions.map((subscription) => (
+              <div key={subscription.id} style={{ borderTop: '1px solid #e5e7eb', padding: '10px 0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                  <strong style={{ fontSize: '0.84rem', color: '#111827' }}>
+                    {subscription.service_name || subscription.membership_name}
+                  </strong>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4f46e5' }}>
+                    {subscription.status.replaceAll('_', ' ')}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.74rem', color: '#6b7280', marginTop: 3 }}>
+                  {subscription.billing_frequency} · Staff review required
+                </div>
+              </div>
+            ))}
+          </div>
+
           <div style={{
             background: '#fff', borderRadius: '1rem',
             boxShadow: '0 2px 12px rgba(0,0,0,0.06)',

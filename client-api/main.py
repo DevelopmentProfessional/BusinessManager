@@ -38,7 +38,7 @@ from slowapi.util import get_remote_address
 
 from database import engine, create_client_tables
 from models import Company
-from routers import auth, catalog, bookings, orders, companies, cart
+from routers import auth, catalog, bookings, orders, companies, cart, subscriptions
 
 # ── Logging ─────────────────────────────────────────────────────────────────────
 logging.basicConfig(level=logging.INFO)
@@ -163,6 +163,7 @@ app.include_router(catalog.router,   prefix=PREFIX)
 app.include_router(cart.router,      prefix=PREFIX)
 app.include_router(bookings.router,  prefix=PREFIX)
 app.include_router(orders.router,    prefix=PREFIX)
+app.include_router(subscriptions.router, prefix=PREFIX)
 
 # Stripe webhook is registered under /api/client/orders/webhooks/stripe
 # (already prefixed inside orders.router)

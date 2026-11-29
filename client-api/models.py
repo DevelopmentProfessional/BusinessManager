@@ -189,6 +189,34 @@ class Service(BaseModel, table=True):
     company_id: Optional[str] = Field(default=None, index=True)
 
 
+class Membership(BaseModel, table=True):
+    __tablename__ = "membership"
+    name: str = Field(index=True)
+    description: Optional[str] = Field(default=None)
+    price: float = Field(default=0.0, ge=0)
+    billing_frequency: str = Field(default="monthly")
+    lock_term_count: int = Field(default=0, ge=0)
+    lock_term_unit: str = Field(default="months")
+    is_active: bool = Field(default=True)
+    service_id: Optional[UUID] = Field(default=None, index=True)
+    company_id: Optional[str] = Field(default=None, index=True)
+
+
+class ClientMembership(BaseModel, table=True):
+    __tablename__ = "client_membership"
+    client_id: UUID = Field(index=True)
+    membership_id: UUID = Field(index=True)
+    start_date: Optional[datetime] = Field(default=None)
+    end_date: Optional[datetime] = Field(default=None)
+    status: str = Field(default="pending_review")
+    billing_frequency_override: Optional[str] = Field(default=None)
+    price_override: Optional[float] = Field(default=None, ge=0)
+    source_type: Optional[str] = Field(default=None)
+    source_id: Optional[str] = Field(default=None)
+    request_notes: Optional[str] = Field(default=None)
+    company_id: Optional[str] = Field(default=None, index=True)
+
+
 class Inventory(BaseModel, table=True):
     __tablename__ = "inventory"
     name: str = Field(index=True)
