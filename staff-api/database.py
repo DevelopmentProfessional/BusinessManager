@@ -83,7 +83,7 @@ engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True, pool_recycl
 
 # ─── 3 SCHEMA VERSION TRACKING ─────────────────────────────────────────────────
 # Bump this string whenever you add a new migration function or required artifact
-CURRENT_SCHEMA_VERSION = "2026.11.29.1"
+CURRENT_SCHEMA_VERSION = "2026.11.29.2"
 
 
 def _required_schema_artifacts_present() -> bool:
@@ -109,6 +109,26 @@ def _required_schema_artifacts_present() -> bool:
             business_category_column = conn.execute(text(
                 "SELECT 1 FROM information_schema.columns "
                 "WHERE table_schema='public' AND table_name='company' AND column_name='business_category'"
+            )).fetchone()
+            company_access_status_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='company' AND column_name='access_status'"
+            )).fetchone()
+            company_disabled_at_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='company' AND column_name='disabled_at'"
+            )).fetchone()
+            membership_service_id_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='membership' AND column_name='service_id'"
+            )).fetchone()
+            client_membership_source_type_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='client_membership' AND column_name='source_type'"
+            )).fetchone()
+            client_membership_reviewed_at_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='client_membership' AND column_name='reviewed_at'"
             )).fetchone()
             cost_type_column = conn.execute(text(
                 "SELECT 1 FROM information_schema.columns "
@@ -316,6 +336,11 @@ def _required_schema_artifacts_present() -> bool:
                 and registration_status_column is not None
                 and registration_notes_column is not None
                 and business_category_column is not None
+                and company_access_status_column is not None
+                and company_disabled_at_column is not None
+                and membership_service_id_column is not None
+                and client_membership_source_type_column is not None
+                and client_membership_reviewed_at_column is not None
                 and cost_type_column is not None
                 and inventory_purchase_unit_column is not None
                 and inventory_units_per_purchase_unit_column is not None
