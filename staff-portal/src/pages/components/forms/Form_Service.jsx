@@ -782,7 +782,7 @@ export default function Form_Service({ service, initialName = "", onSubmit, onCa
                 </div>
 
                 {formData.sale_type === "subscription" && (
-                  <div className="border rounded p-2 mb-2 w-100">
+                  <div className="border rounded p-2 mb-2 w-100" style={{ width: "100%" }}>
                     <div className="small fw-semibold mb-2">Subscription schedule</div>
                     <div className="row g-2">
                       <div className="col-6 col-md-3">
