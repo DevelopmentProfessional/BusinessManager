@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 import fs from "fs";
 import path from "path";
 
@@ -15,6 +16,16 @@ export default defineConfig(({ command }) => {
   const hasCustomCert = fs.existsSync(sslKey) && fs.existsSync(sslCert);
 
   const plugins = [react()];
+  const httpsOptions = hasCustomCert
+    ? {
+        key: fs.readFileSync(sslKey),
+        cert: fs.readFileSync(sslCert),
+      }
+    : undefined;
+
+  if (isDev && !hasCustomCert) {
+    plugins.push(basicSsl());
+  }
 
   return {
     define: {
@@ -23,8 +34,8 @@ export default defineConfig(({ command }) => {
     },
     plugins,
     server: {
-      // HTTP in dev for easier testing; remove 'https' config to disable SSL
-      https: false,
+      // Use the LAN certificate when available; otherwise basicSsl creates a local certificate.
+      ...(isDev && httpsOptions ? { https: httpsOptions } : {}),
       // Allow override via env var VITE_PORT; default to 5173
       port: Number(process.env.VITE_PORT || 5173),
       host: true,

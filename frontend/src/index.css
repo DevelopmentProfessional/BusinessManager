@@ -2014,6 +2014,7 @@ textarea.form-control.ui-control-sm {
 .app-table-row--name .main-page-table-name-cell {
   padding-left: 0.5rem !important;
   padding-right: 0.5rem !important;
+  padding-top: calc(var(--app-table-cell-padding-y) - 0.0625rem) !important;
   padding-bottom: 0 !important;
   vertical-align: bottom !important;
   white-space: normal !important;
@@ -2025,9 +2026,21 @@ textarea.form-control.ui-control-sm {
 
 
 
+.app-table-row--details {
+  height: 1.75rem !important;
+  min-height: 1.75rem !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
 .app-table-row--details td {
-  padding-top: 0.1rem !important;
-  padding-bottom: 0.25rem !important;
+  height: 1.75rem !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.app-table-row--details .app-select-icon-cell {
+  padding: 0 !important;
 }
 
 /* Main-page data table cell — use on <td> inside main page tables */
@@ -4883,7 +4896,7 @@ select.form-select {
   padding-top: 0 !important;
 }
 
-:is(button, .btn, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]):not(.profile-accordion-header):not(.app-accordion-header):not(.app-color-picker-trigger):not(.btn-app-nav):not(.app-nav-bottom-toggle):not(.app-sales-item-cart-button):not(.login-password-toggle):not(:where(.app-nav-bottom-menu-panel, .app-nav-bottom-global-menu, footer, [class*="footer"], [class*="Footer"], [aria-label="Actions"], .ui-page-shell > div:last-child:has(.btn)) *) {
+:is(button, .btn, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]):not(.profile-accordion-header):not(.app-accordion-header):not(.app-color-picker-trigger):not(.btn-app-nav):not(.app-nav-bottom-toggle):not(.app-sales-item-cart-button):not(.login-password-toggle):not(.app-select-icon):not(.app-action-btn):not(:where(.app-table-row, .app-nav-bottom-menu-panel, .app-nav-bottom-global-menu, footer, [class*="footer"], [class*="Footer"], [aria-label="Actions"], .ui-page-shell > div:last-child:has(.btn)) *) {
   margin-top: 1rem !important;
   margin-bottom: 0.25rem !important;
 }
