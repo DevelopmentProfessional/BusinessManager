@@ -53,6 +53,7 @@ const EMPTY_DATA = {
     onboarding_requests: [],
     offboarding_requests: [],
   },
+  subscriptionRequests: [],
 };
 
 const getResponseData = (response) => response?.data ?? response;
@@ -121,6 +122,10 @@ export default function Modal_Notifications({ isOpen, onClose, onCountChange }) 
           Array.isArray(value.offboarding_requests),
       },
     ];
+
+    if (hasPermission("clients", "read")) {
+      sources.push({ key: "subscriptionRequests", label: "subscription requests", load: () => notificationsAPI.getSubscriptionRequests(), isValid: Array.isArray });
+    }
 
     if (canViewOrders) {
       sources.push({ key: "orders", label: "client orders", load: () => clientOrdersAPI.getAll(), isValid: Array.isArray });
@@ -344,7 +349,8 @@ export default function Modal_Notifications({ isOpen, onClose, onCountChange }) 
     return ordersList.filter((order) => ["ordered", "processing"].includes(String(order.status || "").toLowerCase()));
   }, [data.orders]);
 
-  const totalItems = data.tasks.length + upcomingAppointments.length + lowStockBySupplier.totalCount + data.purchaseOrders.length + changedRequests.length + chatThreads.length + pendingOrders.length;
+  const pendingSubscriptionRequests = Array.isArray(data.subscriptionRequests) ? data.subscriptionRequests : [];
+  const totalItems = data.tasks.length + upcomingAppointments.length + lowStockBySupplier.totalCount + data.purchaseOrders.length + changedRequests.length + pendingSubscriptionRequests.length + chatThreads.length + pendingOrders.length;
 
   useEffect(() => {
     onCountChange?.(totalItems);
@@ -635,6 +641,35 @@ export default function Modal_Notifications({ isOpen, onClose, onCountChange }) 
                     {request.notes && <p className="mb-1">{request.notes}</p>}
                     {formatDate(request.updated_at || request.created_at) && <div>Updated: {formatDate(request.updated_at || request.created_at)}</div>}
                     <ActionLink to="/profile" onClick={onClose}>Open profile</ActionLink>
+                  </div>
+                </Accordion>
+              ))}
+            </div>
+          </Accordion>
+        )}
+
+        {pendingSubscriptionRequests.length > 0 && (
+          <Accordion
+            variant="settings"
+            bodyPlacement="above"
+            icon={BellIcon}
+            iconClassName="app-icon"
+            header="Subscription Requests"
+            titleExtra={<Badge variant="warning" pill label={pendingSubscriptionRequests.length} className="flex-shrink-0" />}
+          >
+            <div className="d-flex flex-column gap-2">
+              {pendingSubscriptionRequests.map((request) => (
+                <Accordion
+                  key={request.id}
+                  variant="settings"
+                  bodyPlacement="above"
+                  header={<span className="text-truncate">{request.client_name} · {request.membership_name}</span>}
+                  titleExtra={<Badge_Status status={request.status} pill />}
+                >
+                  <div className="small">
+                    <div>{request.service_name || "Subscription request"}</div>
+                    {request.request_notes && <p className="mb-1">{request.request_notes}</p>}
+                    <ActionLink to="/clients" onClick={onClose}>Review in Clients</ActionLink>
                   </div>
                 </Accordion>
               ))}

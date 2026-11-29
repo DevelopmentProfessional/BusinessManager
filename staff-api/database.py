@@ -2523,6 +2523,9 @@ def _ensure_membership_workflow_columns_if_needed():
                 "source_type": "VARCHAR DEFAULT NULL",
                 "source_id": "VARCHAR DEFAULT NULL",
                 "request_notes": "TEXT DEFAULT NULL",
+                "reviewed_at": "TIMESTAMP DEFAULT NULL",
+                "reviewed_by": "VARCHAR DEFAULT NULL",
+                "staff_notes": "TEXT DEFAULT NULL",
             },
         }.items():
             exists = conn.execute(text(

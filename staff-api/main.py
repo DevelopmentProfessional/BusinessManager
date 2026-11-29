@@ -49,7 +49,7 @@ from sqlalchemy import text
 from sqlmodel import Session
 import uvicorn
 
-from routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules
+from routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules, subscriptions
 from database import create_db_and_tables, engine
 from inventory_replenishment import run_scheduled_replenishment
 
@@ -229,6 +229,7 @@ app.include_router(audit.router, prefix="/api/v1", tags=["audit"])
 app.include_router(financial.router, prefix="/api/v1", tags=["financial"])
 app.include_router(discount_rules.router, prefix="/api/v1", tags=["discount-rules"])
 app.include_router(company_registration.router, prefix="/api/v1", tags=["company-registration"])
+app.include_router(subscriptions.router, prefix="/api/v1", tags=["subscription-requests"])
 
 # Compatibility alias for pending-orders count (mounted under /api/v1/settings)
 @app.get("/api/v1/pending-orders/count", include_in_schema=False)

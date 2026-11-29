@@ -359,6 +359,9 @@ class ClientMembership(BaseModel, table=True):
     source_type: Optional[str] = Field(default=None)
     source_id: Optional[str] = Field(default=None)
     request_notes: Optional[str] = Field(default=None)
+    reviewed_at: Optional[datetime] = Field(default=None)
+    reviewed_by: Optional[str] = Field(default=None)
+    staff_notes: Optional[str] = Field(default=None)
     company_id: Optional[str] = Field(default=None, index=True)
 
 

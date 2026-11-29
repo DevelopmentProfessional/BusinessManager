@@ -722,6 +722,8 @@ export const serviceCategoriesAPI = createLookupAPI("service_category", "service
 
 export const notificationsAPI = {
   getMyRequests: () => api.get("/my-requests"),
+  getSubscriptionRequests: () => api.get("/subscription-requests"),
+  updateSubscriptionRequest: (id, data) => api.patch(`/subscription-requests/${id}`, data),
 };
 
 export const purchaseOrdersAPI = {
