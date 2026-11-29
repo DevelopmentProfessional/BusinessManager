@@ -17,6 +17,9 @@ hooks:
     - location: Shared/scripts/install_dependencies.sh
       timeout: 300
       runas: root
+    - location: setup_server.sh
+      timeout: 180
+      runas: root
     - location: Shared/scripts/seed_company_75597.sh
       timeout: 300
       runas: root
