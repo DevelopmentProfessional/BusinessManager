@@ -31,11 +31,20 @@ const BUSINESS_CATEGORIES = [
 
 const SUBSCRIPTION_FEATURES = [
   { value: "client_portal", label: "Client portal" },
+  { value: "clients", label: "Clients" },
   { value: "inventory", label: "Inventory" },
   { value: "sales", label: "Sales" },
   { value: "schedule", label: "Schedule" },
+  { value: "services", label: "Services" },
+  { value: "employees", label: "Employees" },
+  { value: "attendance", label: "Attendance" },
+  { value: "tasks", label: "Tasks" },
+  { value: "leave", label: "Leave" },
+  { value: "insurance", label: "Insurance" },
   { value: "reports", label: "Reports" },
   { value: "documents", label: "Documents" },
+  { value: "templates", label: "Templates" },
+  { value: "payments", label: "Payments" },
   { value: "workflows", label: "Workflows" },
 ];
 

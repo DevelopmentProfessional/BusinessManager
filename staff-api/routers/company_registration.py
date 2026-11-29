@@ -137,11 +137,20 @@ class CompanySubscriptionUpdate(BaseModel):
 
 SUBSCRIPTION_FEATURES = {
     "client_portal",
+    "clients",
     "inventory",
     "sales",
     "schedule",
+    "services",
+    "employees",
+    "attendance",
+    "tasks",
+    "leave",
+    "insurance",
     "reports",
     "documents",
+    "templates",
+    "payments",
     "workflows",
 }
 

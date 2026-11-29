@@ -52,6 +52,7 @@ import os
 import secrets
 import uuid as uuid_mod
 import bcrypt
+import json
 from database import get_session
 from models import (
     User, UserCreate, UserUpdate, UserRead, UserPermission, UserPermissionCreate,
@@ -232,12 +233,27 @@ def get_current_company_id(
 
 def get_user_permissions_list(user: User, session: Session) -> List[str]:
     """Get user permissions as list of strings (including inherited role permissions)"""
+    def feature_allows(page: str) -> bool:
+        if page in {"settings", "admin"} or not user.company_id or user.company_id == "DEFAULT":
+            return True
+        company = session.exec(select(Company).where(Company.company_id == user.company_id)).first()
+        raw_features = getattr(company, "subscription_features_json", None) if company else None
+        if not raw_features:
+            return True
+        try:
+            features = set(json.loads(raw_features) or [])
+        except (TypeError, ValueError):
+            return False
+        return page in features
+
     # Admin users have access to everything
     if str(user.role).lower() == 'admin' or user.role == UserRole.ADMIN:
         all_pages = ['clients', 'inventory', 'suppliers', 'services', 'sales', 'employees', 'schedule', 'attendance', 'documents', 'templates', 'tasks', 'leave', 'insurance', 'reports', 'settings', 'payments', 'admin']
         all_permissions = ['read', 'read_all', 'write', 'write_self_only', 'write_all', 'delete', 'admin', 'view_all', 'approve_payments', 'initiate_refunds', 'manage_payment_methods']
         admin_permissions = []
         for page in all_pages:
+            if not feature_allows(page):
+                continue
             for permission in all_permissions:
                 admin_permissions.append(f"{page}:{permission}")
         return admin_permissions
@@ -271,13 +287,13 @@ def get_user_permissions_list(user: User, session: Session) -> List[str]:
                 val = str(perm.permission)
             permission_strings.add(f"{perm.page}:{str(val).lower()}")
 
-    return list(permission_strings)
+    return [permission for permission in permission_strings if feature_allows(permission.split(":", 1)[0])]
 
 
 def has_page_permission(user: User, session: Session, page: str, action: str) -> bool:
     """Return whether a user has the requested page permission, including implied access."""
     if str(user.role).lower() == "admin" or user.role == UserRole.ADMIN:
-        return True
+        return page in {"settings", "admin"} or f"{page}:read" in get_user_permissions_list(user, session)
 
     permissions = set(get_user_permissions_list(user, session))
     if f"{page}:admin" in permissions:
