@@ -5,7 +5,7 @@
  * PURPOSE:
  *   Orchestrator for the logged-in user's personal hub page. Owns all state and
  *   handler logic; delegates panel rendering to dedicated Panel_* components in
- *   frontend/src/pages/components/.
+ *   staff-portal/src/pages/components/.
  *
  * FUNCTIONAL PARTS:
  *   [1]  Imports
@@ -51,7 +51,7 @@ import useViewMode from "../services/useViewMode";
 import Button_Toolbar from "./components/buttons/Button_Toolbar";
 import { getMobileEnvironment } from "../services/mobileEnvironment";
 import { logComponentLoad, finalizePerformanceReport, getPerformanceSessionActive } from "../services/performanceTracker";
-import { UserIcon, CogIcon, PlusCircleIcon, CircleStackIcon, ChevronDownIcon, CurrencyDollarIcon, HeartIcon, CheckIcon, XMarkIcon } from "../icons";
+import { UserIcon, CogIcon, PlusCircleIcon, CircleStackIcon, ChevronDownIcon, CurrencyDollarIcon, HeartIcon, CheckIcon, XMarkIcon } from "../../../Shared/icons";
 import { documentsAPI, emailAPI, employeesAPI, leaveRequestsAPI, onboardingRequestsAPI, offboardingRequestsAPI, settingsAPI, schemaAPI, payrollAPI, adminAPI, insurancePlansAPI, profileAPI, paymentAccountsAPI } from "../services/api";
 import Button_InsuranceDocument from "./components/buttons/Button_InsuranceDocument";
 import { runAppSync } from "../services/appSync";
@@ -70,7 +70,7 @@ import Panel_Profile_Information from "./components/panels/Panel_Profile_Informa
 import Panel_Profile_TimeOff from "./components/panels/Panel_Profile_TimeOff";
 import Badge_Status from "./components/badges/Badge_Status";
 import Modal_Profile_LeaveRequest from "./components/modals/Modal_Profile_LeaveRequest";
-import { QuestionMarkCircleIcon } from "../icons";
+import { QuestionMarkCircleIcon } from "../../../Shared/icons";
 import Table from "./components/tables/Table";
 
 // ─── Inline alignment icons for the footer-align triple toggle ───────────────

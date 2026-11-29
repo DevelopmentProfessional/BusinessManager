@@ -22,14 +22,14 @@
  * ============================================================
  */
 import React, { useEffect, useRef, useState } from "react";
-import { InputNumber, InputText } from "../Inputs";
+import { InputNumber, InputText } from "../../../../../Shared/components/Inputs";
 import { createPortal } from "react-dom";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Gate_Permission from "../layout/Gate_Permission";
 import Footer_Actions from "../footers/Footer_Actions";
 import { getViewportClampedMenuBottom } from "../dropdowns/menuPosition";
-import { ShoppingCartIcon, XMarkIcon, UserIcon, CreditCardIcon, PlusIcon, MinusIcon, DocumentTextIcon, TrashIcon } from "../../../icons";
+import { ShoppingCartIcon, XMarkIcon, UserIcon, CreditCardIcon, PlusIcon, MinusIcon, DocumentTextIcon, TrashIcon } from "../../../../../Shared/icons";
 
 const CLIENT_DROPUP_Z_INDEX = 1200;
 

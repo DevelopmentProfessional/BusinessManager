@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { PlusIcon } from "../../../icons";
+import { PlusIcon } from "../../../../../Shared/icons";
 import { matchesWildcardText } from "../../../utils/searchableSelect";
 import { sortOptionsByLabel } from "../../../utils/displaySort";
 import { getViewportClampedMenuBounds, getViewportClampedMenuVerticalPosition } from "./menuPosition";

@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeftIcon, ChevronRightIcon } from "../../../icons";
+import { ChevronLeftIcon, ChevronRightIcon } from "../../../../../Shared/icons";
 import Button_App from "../buttons/Button_App";
 
 export default function Pagination({ page, totalPages, onPageChange, totalItems, pageSize, className = "" }) {

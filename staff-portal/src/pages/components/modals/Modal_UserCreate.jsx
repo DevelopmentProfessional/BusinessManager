@@ -23,10 +23,10 @@ import React from "react";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
-import { XMarkIcon, CheckIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon } from "../../../../../Shared/icons";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputText } from "../Inputs";
-import Field_Floating from "../fields/Field_Floating";
+import { InputText } from "../../../../../Shared/components/Inputs";
+import Field_Floating from "../../../../../Shared/components/fields/Field_Floating";
 
 export default function Modal_Create_User({
   isOpen,

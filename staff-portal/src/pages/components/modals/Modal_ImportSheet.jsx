@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import ExcelJS from "exceljs";
-import { InputNumber } from "../Inputs";
+import { InputNumber } from "../../../../../Shared/components/Inputs";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import { ArrowPathIcon, ArrowUpIcon, Bars3Icon, XMarkIcon, PlusIcon, ArrowDownTrayIcon, ClipboardDocumentCheckIcon, TrashIcon, TableCellsIcon } from "../../../icons";
+import { ArrowPathIcon, ArrowUpIcon, Bars3Icon, XMarkIcon, PlusIcon, ArrowDownTrayIcon, ClipboardDocumentCheckIcon, TrashIcon, TableCellsIcon } from "../../../../../Shared/icons";
 import { showConfirm } from "../../../services/showConfirm";
 import StateMessage from "../feedback/StateMessage";
 

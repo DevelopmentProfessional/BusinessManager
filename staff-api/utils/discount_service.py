@@ -21,7 +21,7 @@ from sqlmodel import Session, select
 import json
 
 try:
-    from backend.models import DiscountRule
+    from models import DiscountRule
 except ModuleNotFoundError:
     from models import DiscountRule  # type: ignore
 

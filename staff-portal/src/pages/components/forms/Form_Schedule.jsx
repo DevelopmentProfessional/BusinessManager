@@ -51,14 +51,14 @@
 import React, { useCallback, useState, useEffect } from "react";
 import useStore from "../../../services/useStore";
 import { isudAPI, serviceRelationsAPI, inventoryAPI, scheduleAPI, getDetailedApiErrorMessage } from "../../../services/api";
-import { XMarkIcon, CheckIcon, TrashIcon, EnvelopeIcon, CurrencyDollarIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, TrashIcon, EnvelopeIcon, CurrencyDollarIcon } from "../../../../../Shared/icons";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Modal_Client_Create from "../modals/Modal_Client_Create";
 import Modal_Service_Form from "../modals/Modal_Service_Form";
 import Modal_Employee_Form from "../modals/Modal_Employee_Form";
-import { InputText, InputNumber, InputDate, InputTime, InputTextarea } from "../Inputs";
+import { InputText, InputNumber, InputDate, InputTime, InputTextarea } from "../../../../../Shared/components/Inputs";
 
 // ─── 1 CONSTANTS ───────────────────────────────────────────────────────────────
 const APPOINTMENT_TYPES = [

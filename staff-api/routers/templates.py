@@ -32,9 +32,9 @@ import re
 import json
 
 try:
-    from backend.database import get_session
-    from backend.models import DocumentTemplate, DocumentTemplateCreate, DocumentTemplateUpdate, DocumentTemplateRead, User
-    from backend.routers.auth import get_current_user, has_page_permission, require_page_permission
+    from database import get_session
+    from models import DocumentTemplate, DocumentTemplateCreate, DocumentTemplateUpdate, DocumentTemplateRead, User
+    from routers.auth import get_current_user, has_page_permission, require_page_permission
 except ModuleNotFoundError:
     from database import get_session
     from models import DocumentTemplate, DocumentTemplateCreate, DocumentTemplateUpdate, DocumentTemplateRead, User

@@ -10,14 +10,14 @@ from datetime import datetime
 import math
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         AccountsReceivable, AccountsPayable, GeneralLedgerEntry, GeneralLedgerAccount,
         ProcurementOrder, ProcurementOrderLine, InventoryCost, InventoryCostLayer, SupplierProduct,
         User, UserRole, Supplier, Inventory, InventoryCategory
     )
-    from backend.routers.auth import get_current_user
-    from backend.routers.auth import get_user_permissions_list
+    from routers.auth import get_current_user
+    from routers.auth import get_user_permissions_list
 except ImportError:
     from database import get_session
     from models import (

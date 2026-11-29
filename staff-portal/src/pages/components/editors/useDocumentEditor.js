@@ -77,7 +77,7 @@ export function useDocumentEditor(documentId, documentType, filename) {
     [saveStatus]
   );
 
-  // Save content to backend
+  // Save content to staff-api
   const saveContent = useCallback(async () => {
     if (!isDirty || isSaving) return;
 

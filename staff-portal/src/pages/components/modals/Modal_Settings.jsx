@@ -2,10 +2,10 @@
 // Renders the personal settings accordion panel: dark mode, theme color, footer alignment, signature, training mode toggle, startup page, and logout.
 
 import React, { useState } from "react";
-import { SunIcon, MoonIcon, PencilIcon, ArrowLeftOnRectangleIcon, BookOpenIcon, Squares2X2Icon, AdjustmentsHorizontalIcon, HomeIcon } from "../../../icons";
+import { SunIcon, MoonIcon, PencilIcon, ArrowLeftOnRectangleIcon, BookOpenIcon, Squares2X2Icon, AdjustmentsHorizontalIcon, HomeIcon } from "../../../../../Shared/icons";
 import { PencilSquareIcon } from "@heroicons/react/24/solid";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import ColorPickerField from "../fields/ColorPickerField";
+import ColorPickerField from "../../../../../Shared/components/fields/ColorPickerField";
 import Modal_StartupPage, { STARTUP_PAGE_OPTIONS } from "./Modal_StartupPage";
 import Footer_Settings from "../footers/Footer_Settings";
 import api from "../../../services/api";

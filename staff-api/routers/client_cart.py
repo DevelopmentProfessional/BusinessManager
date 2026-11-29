@@ -18,10 +18,10 @@ from sqlmodel import Session, select
 from uuid import UUID
 
 try:
-    from backend.database import get_session
-    from backend.models import ClientCartItem, ClientCartItemRead, ClientCartItemUpsert, DiscountRule, User
-    from backend.routers.auth import get_current_user, require_page_permission
-    from backend.utils.discount_service import get_applicable_discounts
+    from database import get_session
+    from models import ClientCartItem, ClientCartItemRead, ClientCartItemUpsert, DiscountRule, User
+    from routers.auth import get_current_user, require_page_permission
+    from utils.discount_service import get_applicable_discounts
 except ModuleNotFoundError:
     from database import get_session          # type: ignore
     from models import ClientCartItem, ClientCartItemRead, ClientCartItemUpsert, DiscountRule, User  # type: ignore
@@ -61,7 +61,7 @@ def get_client_cart(client_id: UUID, session: Session = Depends(get_session), cu
         # Apply discount if applicable
         discount = discounts.get(item.item_id) if item.item_id else None
         if discount and discount.is_active:
-            from backend.utils.discount_service import apply_discount_to_cart_item
+            from utils.discount_service import apply_discount_to_cart_item
             item_dict = apply_discount_to_cart_item(item_dict, discount)
         else:
             # Add discount fields without discount

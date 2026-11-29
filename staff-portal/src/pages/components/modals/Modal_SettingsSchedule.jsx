@@ -10,12 +10,12 @@
  */
 
 import React, { useState, useEffect, forwardRef, useImperativeHandle } from "react";
-import { CheckIcon, ExclamationTriangleIcon, ArrowPathIcon } from "../../../icons";
+import { CheckIcon, ExclamationTriangleIcon, ArrowPathIcon } from "../../../../../Shared/icons";
 import { settingsAPI } from "../../../services/api";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import { Accordion } from "../accordions";
-import { InputCheckbox, InputNumber, InputTime } from "../Inputs";
+import { InputCheckbox, InputNumber, InputTime } from "../../../../../Shared/components/Inputs";
 
 const Modal_SettingsSchedule = forwardRef(function Modal_SettingsSchedule({ userId, HelpIcon, onSaved, onSavingChange, hideFooter = false }, ref) {
   const [settings, setSettings] = useState(null);

@@ -1,4 +1,4 @@
-import compactButtonLabel from "../utils/compactButtonLabel";
+import compactButtonLabel from "../../../Shared/utils/compactButtonLabel";
 
 /**
  * showConfirm — Bootstrap-styled imperative confirmation dialog.

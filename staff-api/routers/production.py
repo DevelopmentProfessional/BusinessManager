@@ -23,13 +23,13 @@ from uuid import UUID
 from datetime import datetime
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         Schedule, Inventory,
         ProductResource, ProductAsset, ProductLocation, User,
     )
-    from backend.routers.auth import get_current_user
-    from backend.inventory_costing import add_inventory_cost_layer, consume_inventory_fifo
+    from routers.auth import get_current_user
+    from inventory_costing import add_inventory_cost_layer, consume_inventory_fifo
 except ModuleNotFoundError:
     from database import get_session           # type: ignore
     from models import (                       # type: ignore

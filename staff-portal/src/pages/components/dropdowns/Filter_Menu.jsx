@@ -4,8 +4,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import compactButtonLabel from "../../../utils/compactButtonLabel";
-import { TagIcon } from "../../../icons";
+import compactButtonLabel from "../../../../../Shared/utils/compactButtonLabel";
+import { TagIcon } from "../../../../../Shared/icons";
 import { sortOptionsByLabel } from "../../../utils/displaySort";
 import { getViewportClampedMenuBounds, getViewportClampedMenuVerticalPosition } from "./menuPosition";
 

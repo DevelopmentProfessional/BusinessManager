@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CompanyCreation Tool
+company-portal Tool
 ====================
 Standalone script for creating new companies in the BusinessManager database.
 Run directly (not through the API) to provision a new company with its admin user.
@@ -22,12 +22,12 @@ import bcrypt
 from datetime import datetime
 
 try:
-    from backend.company_scaffold import seed_company_scaffold
+    from staff_api.company_scaffold import seed_company_scaffold
 except Exception:
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if repo_root not in sys.path:
         sys.path.insert(0, repo_root)
-    from backend.company_scaffold import seed_company_scaffold
+    from staff_api.company_scaffold import seed_company_scaffold
 
 # Try to load .env from parent directory
 try:

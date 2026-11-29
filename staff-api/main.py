@@ -2,7 +2,7 @@
 # FILE: main.py
 #
 # PURPOSE:
-#   Application entry point for the BusinessManager FastAPI backend.
+#   Application entry point for the BusinessManager FastAPI staff-api.
 #   Registers all routers, configures CORS, and defines all document file-operation
 #   endpoints (upload, serve, download, edit, sign, assignments).
 #
@@ -22,7 +22,7 @@
 #   ─────────────────────────────────────────────────────────────
 #   2026-03-01 | Claude  | Added section comments and top-level documentation
 #   2026-07-26 | GitHub Copilot | Expanded CORS to allow LAN Vite origins used during local network testing
-#   2026-11-09 | GitHub Copilot | Redeploy backend and restart staff-api service
+#   2026-11-09 | GitHub Copilot | Redeploy staff-api and restart staff-api service
 # ============================================================
 
 # ─── 1 IMPORTS & LOGGING ───────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ import sys
 import logging
 from uuid import uuid4
 
-# Ensure the project root is on sys.path so 'backend' package is importable
+# Ensure the project root is on sys.path for repository-level utilities.
 _this_dir = os.path.dirname(os.path.abspath(__file__))
 _project_root = os.path.dirname(_this_dir)
 if _project_root not in sys.path:
@@ -49,24 +49,9 @@ from sqlalchemy import text
 from sqlmodel import Session
 import uvicorn
 
-try:
-    from backend.routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules
-except ModuleNotFoundError as e:
-    # Fallback if executed with CWD=backend and package not resolved.
-    if getattr(e, "name", None) in {"backend.routers", "backend.routers.auth", "backend.routers.isud", "backend.routers.settings", "backend.routers.email", "backend.routers.database_connections", "backend.routers.tasks", "backend.routers.reports", "backend.routers.leave_requests", "backend.routers.payroll", "backend.routers.chat", "backend.routers.templates", "backend.routers.features", "backend.routers.client_cart", "backend.routers.employee_sales_cart", "backend.routers.portal_orders", "backend.routers.production", "backend.routers.assets", "backend.routers.products", "backend.routers.inventory_categories", "backend.routers.document_tags", "backend.routers.workflows", "backend.routers.audit", "backend.routers.financial", "backend.routers.admin", "backend.routers.company_registration", "backend.routers.discount_rules"}:
-        from routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules  # type: ignore
-    else:
-        raise
-
-try:
-    from backend.database import create_db_and_tables, engine
-except ModuleNotFoundError:
-    from database import create_db_and_tables, engine  # type: ignore
-
-try:
-    from backend.inventory_replenishment import run_scheduled_replenishment
-except ModuleNotFoundError:
-    from inventory_replenishment import run_scheduled_replenishment
+from routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules
+from database import create_db_and_tables, engine
+from inventory_replenishment import run_scheduled_replenishment
 
 # ─── 2 HEALTH LOG FILTER ───────────────────────────────────────────────────────
 # Suppress noisy health check access logs while keeping other access logs
@@ -190,7 +175,7 @@ allowed_origins = [
     "http://192.168.4.23:5173",
     "https://192.168.4.23:5174",
     "http://192.168.4.23:5174",
-    # CompanyCreation portal — local dev
+    # company-portal portal — local dev
     "http://localhost:5175",
 ]
 
@@ -269,9 +254,9 @@ from fastapi.responses import FileResponse
 from sqlmodel import select as sql_select
 
 try:
-    from backend.database import get_session
-    from backend.models import Document, DocumentBlob, DocumentAssignment, DocumentAssignmentRead, User
-    from backend.routers.auth import get_current_user
+    from database import get_session
+    from models import Document, DocumentBlob, DocumentAssignment, DocumentAssignmentRead, User
+    from routers.auth import get_current_user
 except ModuleNotFoundError:
     from database import get_session
     from models import Document, DocumentBlob, DocumentAssignment, DocumentAssignmentRead, User

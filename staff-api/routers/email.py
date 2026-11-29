@@ -14,11 +14,11 @@ from sqlalchemy import or_
 from sqlmodel import Session, select
 
 try:
-    from backend.database import get_session
-    from backend.email_delivery import EmailDeliveryError, send_email
-    from backend.models import AppSettings, Client, Supplier, User
-    from backend.routers.auth import get_current_user, has_page_permission, require_page_permission
-    from backend.routers.settings import get_or_create_settings, resolve_company_id
+    from database import get_session
+    from email_delivery import EmailDeliveryError, send_email
+    from models import AppSettings, Client, Supplier, User
+    from routers.auth import get_current_user, has_page_permission, require_page_permission
+    from routers.settings import get_or_create_settings, resolve_company_id
 except ModuleNotFoundError:
     from database import get_session
     from email_delivery import EmailDeliveryError, send_email

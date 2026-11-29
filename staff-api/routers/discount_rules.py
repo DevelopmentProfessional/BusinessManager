@@ -22,9 +22,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, select
 
 try:
-    from backend.database import get_session
-    from backend.models import DiscountRule, DiscountRuleRead, User
-    from backend.routers.auth import get_current_user, require_page_permission
+    from database import get_session
+    from models import DiscountRule, DiscountRuleRead, User
+    from routers.auth import get_current_user, require_page_permission
 except ModuleNotFoundError:
     from database import get_session
     from models import DiscountRule, DiscountRuleRead, User

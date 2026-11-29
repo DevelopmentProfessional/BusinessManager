@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { InputNumber, InputText, InputTextarea } from "../Inputs";
+import { InputNumber, InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { PlusIcon, XMarkIcon, CheckIcon } from "../../../icons";
+import { PlusIcon, XMarkIcon, CheckIcon } from "../../../../../Shared/icons";
 import SettingsMasterDetail, { SettingsMasterDetailTable } from "../layout/Settings_MasterDetail";
 
 const NEW_MEMBERSHIP_ID = "new";

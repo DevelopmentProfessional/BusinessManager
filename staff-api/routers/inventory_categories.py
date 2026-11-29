@@ -9,16 +9,16 @@ from uuid import UUID
 import math
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         INVENTORY_PURCHASE_UNIT_BUILT_INS,
         InventoryCategory,
         InventoryCategoryRead,
         InventoryPurchaseUnit,
         InventoryPurchaseUnitRead,
     )
-    from backend.routers.auth import get_current_user, has_page_permission, require_page_permission
-    from backend.utils.db_helpers import safe_commit, safe_commit_refresh
+    from routers.auth import get_current_user, has_page_permission, require_page_permission
+    from utils.db_helpers import safe_commit, safe_commit_refresh
 except ImportError:
     from database import get_session
     from models import (

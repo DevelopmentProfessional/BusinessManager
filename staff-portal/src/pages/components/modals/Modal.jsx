@@ -26,7 +26,7 @@
  */
 import React, { createContext, useContext } from "react";
 import { createPortal } from "react-dom";
-import { XMarkIcon } from "../../../icons";
+import { XMarkIcon } from "../../../../../Shared/icons";
 import Footer_Actions from "../footers/Footer_Actions";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 

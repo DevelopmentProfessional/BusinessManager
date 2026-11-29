@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { inventoryCategoriesAPI } from "../../../services/api";
-import { InputNumber } from "../Inputs";
-import { CheckIcon, XMarkIcon } from "../../../icons";
+import { InputNumber } from "../../../../../Shared/components/Inputs";
+import { CheckIcon, XMarkIcon } from "../../../../../Shared/icons";
 import Footer_Actions from "../footers/Footer_Actions";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Modal from "./Modal";

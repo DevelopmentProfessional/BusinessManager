@@ -8,10 +8,10 @@ import Modal from "./Modal";
 import Button_App from "../buttons/Button_App";
 import Filter_CatalogCheckboxes from "../dropdowns/Filter_CatalogCheckboxes";
 import Filter_SourceToggle from "../dropdowns/Filter_SourceToggle";
-import { ClockIcon, ChevronDownIcon, XMarkIcon, CheckIcon, EyeIcon, EyeSlashIcon, DocumentTextIcon } from "../../../icons";
+import { ClockIcon, ChevronDownIcon, XMarkIcon, CheckIcon, EyeIcon, EyeSlashIcon, DocumentTextIcon } from "../../../../../Shared/icons";
 import { saleTransactionsAPI, clientOrdersAPI, clientsAPI, employeesAPI } from "../../../services/api";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputNumber, InputDate } from "../Inputs";
+import { InputNumber, InputDate } from "../../../../../Shared/components/Inputs";
 import Badge_Status from "../badges/Badge_Status";
 
 const STATUS_LABELS = {

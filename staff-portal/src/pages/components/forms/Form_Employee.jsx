@@ -35,7 +35,7 @@
  *   2026-07-24 | GitHub Copilot | Removed custom dropdown caret icons and added word-safe trigger label truncation
  *   2026-07-26 | GitHub Copilot | Added initiate_refunds to direct user permission type options
  *   2026-08-04 | GitHub Copilot | Made salary input frequency-aware and convert to annualized value on submit
- *   2026-09-11 | GitHub Copilot | Added backend-supported delete permission to direct user assignment options
+ *   2026-09-11 | GitHub Copilot | Added staff-api-supported delete permission to direct user assignment options
  *   2026-09-11 | GitHub Copilot | Removed unused props/locals and fixed missing effect dependencies
  *   2026-09-11 | GitHub Copilot | Added base pay and service compensation settings
  *   2026-11-15 | GitHub Copilot | Replaced the inline department toggle with the shared icon button
@@ -47,7 +47,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { XMarkIcon, CheckIcon, PrinterIcon, CheckCircleIcon, TrashIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, PrinterIcon, CheckCircleIcon, TrashIcon } from "../../../../../Shared/icons";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import { rolesAPI, isudAPI, employeesAPI, employeeStatusesAPI, insurancePlansAPI, payrollAPI, departmentsAPI, paymentAccountsAPI, scheduleAPI, attendanceAPI } from "../../../services/api";
@@ -58,7 +58,7 @@ import Widget_Signature from "../widgets/Widget_Signature";
 import Modal_Pay_Employee from "../modals/Modal_EmployeePay";
 import Modal from "../modals/Modal";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputText, InputNumber, InputDate, InputRadio } from "../Inputs";
+import { InputText, InputNumber, InputDate, InputRadio } from "../../../../../Shared/components/Inputs";
 import Table from "../tables/Table";
 import useStore from "../../../services/useStore";
 import { useWordSafeLabel } from "../../../utils/wordSafeTruncate";

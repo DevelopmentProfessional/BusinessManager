@@ -18,7 +18,7 @@
  * ============================================================
  */
 import React from "react";
-import { PlusIcon } from "../../../icons";
+import { PlusIcon } from "../../../../../Shared/icons";
 import Button_App from "./Button_App";
 
 // ─── 1 BUTTON RENDER ───────────────────────────────────────────────────────────

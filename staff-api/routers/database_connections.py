@@ -25,15 +25,15 @@ from uuid import UUID
 import os
 from cryptography.fernet import Fernet
 
-from backend.database import get_session
-from backend.models import (
+from database import get_session
+from models import (
     DatabaseConnection,
     DatabaseConnectionCreate,
     DatabaseConnectionUpdate,
     DatabaseConnectionRead,
     User
 )
-from backend.routers.auth import get_current_user
+from routers.auth import get_current_user
 
 router = APIRouter(prefix="/database-connections", tags=["database-connections"])
 

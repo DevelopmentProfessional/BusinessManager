@@ -2,14 +2,14 @@
  * Bottom-sheet discount rules manager (Sales → Deals).
  */
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { XMarkIcon, TagIcon, CheckIcon, PlusIcon } from "../../../icons";
+import { XMarkIcon, TagIcon, CheckIcon, PlusIcon } from "../../../../../Shared/icons";
 import { discountRulesAPI, inventoryAPI, servicesAPI } from "../../../services/api";
 import { formatCurrency } from "../../../utils/formatters";
 import { showConfirm } from "../../../services/showConfirm";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputCheckbox, InputNumber, InputText, InputDateTime } from "../Inputs";
+import { InputCheckbox, InputNumber, InputText, InputDateTime } from "../../../../../Shared/components/Inputs";
 import useStore from "../../../services/useStore";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

@@ -47,7 +47,7 @@ import PageLayout from "./components/layout/Page_Layout";
 import PageTableFooter from "./components/footers/Page_TableFooter";
 import PageTableHeader from "./components/tables/Page_TableHeader";
 import PageTableRow from "./components/tables/Page_TableRow";
-import { PlusIcon, TagIcon, CircleStackIcon, XMarkIcon, Cog6ToothIcon, PencilSquareIcon, TrashIcon, DocumentTextIcon } from "../icons";
+import { PlusIcon, TagIcon, CircleStackIcon, XMarkIcon, Cog6ToothIcon, PencilSquareIcon, TrashIcon, DocumentTextIcon } from "../../../Shared/icons";
 import Filter_Menu from "./components/dropdowns/Filter_Menu";
 import Modal_MultiEdit from "./components/modals/Modal_MultiEdit";
 import Button_Toolbar from "./components/buttons/Button_Toolbar";

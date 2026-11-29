@@ -4,9 +4,9 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from backend.models import EmployeeSalesCartItem, EmployeeSalesCartItemUpsert
-from backend.routers import auth
-from backend.routers.employee_sales_cart import (
+from models import EmployeeSalesCartItem, EmployeeSalesCartItemUpsert
+from routers import auth
+from routers.employee_sales_cart import (
     clear_employee_sales_cart,
     get_employee_sales_cart,
     remove_employee_sales_cart_item,

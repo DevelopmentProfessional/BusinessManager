@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import pytest
 
-from backend.inventory_costing import consume_inventory_fifo, create_opening_stock_layer
-from backend.models import InventoryCostConsumption, InventoryCostLayer
+from inventory_costing import consume_inventory_fifo, create_opening_stock_layer
+from models import InventoryCostConsumption, InventoryCostLayer
 
 
 class Result:

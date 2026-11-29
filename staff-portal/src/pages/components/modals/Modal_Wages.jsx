@@ -9,13 +9,13 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { BanknotesIcon, XMarkIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "../../../icons";
+import { BanknotesIcon, XMarkIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "../../../../../Shared/icons";
 import { CheckCircleIcon as CheckCircleSolidIcon } from "@heroicons/react/24/solid";
 import { payrollAPI } from "../../../services/api";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputCheckbox, InputDate, InputNumber, InputText, InputTextarea } from "../Inputs";
+import { InputCheckbox, InputDate, InputNumber, InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
 import { LoadingSpinner } from "../feedback";
 
 // ─── Constants ─────────────────────────────────────────────────────────────────

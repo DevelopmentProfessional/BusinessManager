@@ -1,6 +1,6 @@
 import React from "react";
 import Badge_Status from "../badges/Badge_Status";
-import { PlusCircleIcon, CalendarDaysIcon } from "../../../icons";
+import { PlusCircleIcon, CalendarDaysIcon } from "../../../../../Shared/icons";
 import Button_InsuranceDocument from "../buttons/Button_InsuranceDocument";
 import { Accordion } from "../accordions";
 

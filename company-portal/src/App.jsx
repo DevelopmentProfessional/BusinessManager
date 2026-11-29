@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import CompanyManagement from "./pages/CompanyManagement";
@@ -12,6 +12,13 @@ function ProtectedRoute({ children }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    const theme = localStorage.getItem("cc_theme") === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    document.body.setAttribute("data-bs-theme", theme);
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, []);
+
   return (
     <Router>
       <div>

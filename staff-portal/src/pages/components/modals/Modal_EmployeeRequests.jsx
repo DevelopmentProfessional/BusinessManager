@@ -24,9 +24,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import { CheckIcon, XMarkIcon } from "../../../icons";
+import { CheckIcon, XMarkIcon } from "../../../../../Shared/icons";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputDropup } from "../Inputs";
+import InputDropup from "../Inputs/InputDropup";
 import { EmptyState, LoadingSpinner } from "../feedback";
 import Badge_Status from "../badges/Badge_Status";
 import SettingsMasterDetail, { SettingsMasterDetailTable } from "../layout/Settings_MasterDetail";

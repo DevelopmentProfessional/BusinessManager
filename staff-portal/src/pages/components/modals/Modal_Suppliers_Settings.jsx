@@ -5,7 +5,7 @@ import Modal_SupplierTaxRates from "./Modal_SupplierTaxRates";
 import TableSettingsControls from "../tables/TableSettingsControls";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import { QuestionMarkCircleIcon } from "../../../icons";
+import { QuestionMarkCircleIcon } from "../../../../../Shared/icons";
 
 const PROCUREMENT_VISIBILITY = [
   { key: "showSupplierTable", label: "Show supplier table", description: "Display the supplier list." },

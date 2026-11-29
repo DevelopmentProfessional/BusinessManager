@@ -104,7 +104,7 @@ const normalizeAxiosError = (error, fallback = "Request failed") => {
   return error;
 };
 
-// API Configuration - Determine backend URL based on environment
+// API Configuration - Determine staff-api URL based on environment
 export const getApiBaseUrl = () => {
   // Runtime override from Profile settings (if configured)
   try {
@@ -419,7 +419,7 @@ export const servicesAPI = {
         throw error;
       }
 
-      // Backward-compatible fallback for older backends exposing singular table routes.
+      // Backward-compatible fallback for older staff-apis exposing singular table routes.
       const fallbackRes = await getCachedOrFetch("services", () => api.get("/isud/service"));
       if (Array.isArray(fallbackRes?.data)) {
         return { ...fallbackRes, data: normalizePayload(fallbackRes.data) };
@@ -1026,7 +1026,7 @@ export const reportsAPI = {
 };
 
 /**
- * Single API namespace for the isud DB backend.
+ * Single API namespace for the isud DB staff-api.
  * Components that need isud data should import isudAPI and call it directly
  * so they work independently on any page (no dependency on parent/page loading store).
  */

@@ -22,8 +22,8 @@
  *   saving          : bool
  */
 import React, { useState, useEffect, useMemo } from "react";
-import { InputNumber, InputText } from "../Inputs";
-import { XMarkIcon, CheckIcon } from "../../../icons";
+import { InputNumber, InputText } from "../../../../../Shared/components/Inputs";
+import { XMarkIcon, CheckIcon } from "../../../../../Shared/icons";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";

@@ -26,12 +26,12 @@ from uuid import UUID
 from datetime import datetime, timedelta
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         AssetUnit, AssetUnitRead, AssetUnitCreate, AssetUnitUpdate,
         Inventory, Schedule, User, ASSET_UNIT_STATES,
     )
-    from backend.routers.auth import get_current_user, has_page_permission, require_page_permission
+    from routers.auth import get_current_user, has_page_permission, require_page_permission
 except ModuleNotFoundError:
     from database import get_session
     from models import (

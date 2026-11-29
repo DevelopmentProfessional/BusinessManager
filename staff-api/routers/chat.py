@@ -26,9 +26,9 @@ from uuid import UUID
 log = logging.getLogger(__name__)
 
 try:
-    from backend.database import get_session
-    from backend.models import ChatMessage, ChatMessageCreate, ChatMessageRead, User
-    from backend.routers.auth import get_current_user
+    from database import get_session
+    from models import ChatMessage, ChatMessageCreate, ChatMessageRead, User
+    from routers.auth import get_current_user
 except ModuleNotFoundError:
     from database import get_session
     from models import ChatMessage, ChatMessageCreate, ChatMessageRead, User

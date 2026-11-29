@@ -3,7 +3,7 @@ set -euo pipefail
 
 PARAMETER_PREFIX="${BUSINESSMANAGER_PARAMETER_PREFIX:-/businessmanager/production}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
-BACKEND_ENV_FILE="/opt/businessmanager/backend/.security.env"
+BACKEND_ENV_FILE="/opt/businessmanager/staff-api/.security.env"
 CLIENT_ENV_FILE="/opt/businessmanager/client-api/.security.env"
 
 get_parameter() {

@@ -1,6 +1,6 @@
 import json
 
-from backend.routers.templates import _render_template, seed_standard_templates
+from routers.templates import _render_template, seed_standard_templates
 
 
 class _EmptyResult:

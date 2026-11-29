@@ -6,7 +6,7 @@
  *   Modal for viewing and capturing a user's digital signature.
  *   On open it fetches any existing saved signature; if none exists the
  *   drawing pad is shown immediately. The user can draw a new signature,
- *   save it to the backend, or replace an existing one.
+ *   save it to the staff-api, or replace an existing one.
  *
  * FUNCTIONAL PARTS:
  *   [1] State Initialization — saved signature data, loading flag, message, pad visibility
@@ -26,7 +26,7 @@ import React, { useState, useEffect } from "react";
 import Modal from "./Modal";
 import Widget_Signature from "../widgets/Widget_Signature";
 import api from "../../../services/api";
-import { XMarkIcon, PlusIcon } from "../../../icons";
+import { XMarkIcon, PlusIcon } from "../../../../../Shared/icons";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import { LoadingSpinner } from "../feedback";

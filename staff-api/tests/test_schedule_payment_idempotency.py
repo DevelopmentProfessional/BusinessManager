@@ -6,8 +6,8 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from backend.models import SaleTransaction, Schedule, UserRole
-from backend.routers import isud
+from models import SaleTransaction, Schedule, UserRole
+from routers import isud
 
 
 class _Result:

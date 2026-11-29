@@ -29,11 +29,11 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "./Modal";
-import { InputCheckbox } from "../Inputs";
+import { InputCheckbox } from "../../../../../Shared/components/Inputs";
 import Modal_TemplateUse from "./Modal_TemplateUse";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import { clientsAPI } from "../../../services/api";
-import { XMarkIcon, CreditCardIcon, BanknotesIcon, CheckCircleIcon, ShoppingCartIcon, PrinterIcon, DevicePhoneMobileIcon } from "../../../icons";
+import { XMarkIcon, CreditCardIcon, BanknotesIcon, CheckCircleIcon, ShoppingCartIcon, PrinterIcon, DevicePhoneMobileIcon } from "../../../../../Shared/icons";
 import { CheckCircleIcon as CheckCircleSolid } from "@heroicons/react/24/solid";
 import { EmptyState } from "../feedback";
 

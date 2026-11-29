@@ -8,8 +8,8 @@ from pydantic import BaseModel as PydanticModel
 from sqlmodel import Session, select
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         AppSettings,
         Client,
         ClientCartItem,
@@ -25,9 +25,9 @@ try:
         ProductResource,
         User,
     )
-    from backend.routers.auth import get_current_user
-    from backend.utils.discount_service import get_applicable_discounts, apply_discount_to_cart_item
-    from backend.inventory_costing import consume_inventory_fifo
+    from routers.auth import get_current_user
+    from utils.discount_service import get_applicable_discounts, apply_discount_to_cart_item
+    from inventory_costing import consume_inventory_fifo
 except ModuleNotFoundError:
     from database import get_session
     from models import (
@@ -309,7 +309,7 @@ def create_order_from_client_cart(
         # Apply discount if applicable
         discount = discounts.get(item.item_id) if item.item_id else None
         if discount and discount.is_active:
-            from backend.utils.discount_service import apply_discount_to_price
+            from utils.discount_service import apply_discount_to_price
             _, discount_per_unit = apply_discount_to_price(item.unit_price, discount.discount_type, float(discount.discount_value))
             total_discount += discount_per_unit * item.quantity
     
@@ -338,7 +338,7 @@ def create_order_from_client_cart(
         # Calculate discount details
         discount_data = {}
         if discount and discount.is_active:
-            from backend.utils.discount_service import apply_discount_to_price
+            from utils.discount_service import apply_discount_to_price
             discounted_unit_price, unit_discount = apply_discount_to_price(
                 cart_item.unit_price, discount.discount_type, float(discount.discount_value)
             )

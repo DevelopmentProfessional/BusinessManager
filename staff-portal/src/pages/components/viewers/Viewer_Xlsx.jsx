@@ -36,7 +36,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import ExcelJS from "exceljs";
-import { ArrowDownTrayIcon, PencilIcon, TableCellsIcon, PlusIcon, XMarkIcon, CheckIcon } from "../../../icons";
+import { ArrowDownTrayIcon, PencilIcon, TableCellsIcon, PlusIcon, XMarkIcon, CheckIcon } from "../../../../../Shared/icons";
 import { documentsAPI } from "../../../services/api";
 
 function getCellDisplayValue(value) {

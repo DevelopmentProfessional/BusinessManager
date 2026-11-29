@@ -39,10 +39,10 @@ from typing import Optional
 import json
 import logging
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError, NoSuchTableError
-from backend.database import get_session
-from backend.models import Schedule, Client, Service, User, Inventory, SaleTransaction, SaleTransactionItem, Attendance, PaySlip, ClientOrder, Task, EmployeePaySchedule
-from backend.routers.auth import get_current_user
-from backend.routers.payroll import _calculate_compensation_gross, _service_revenue_for_period
+from database import get_session
+from models import Schedule, Client, Service, User, Inventory, SaleTransaction, SaleTransactionItem, Attendance, PaySlip, ClientOrder, Task, EmployeePaySchedule
+from routers.auth import get_current_user
+from routers.payroll import _calculate_compensation_gross, _service_revenue_for_period
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -1004,7 +1004,7 @@ def get_tasks_report(
 
 # ─── 14 SAVED REPORT FILTERS ─────────────────────────────────────────────────
 
-from backend.models import SavedReportFilter, SavedReportFilterRead, SavedReportFilterCreate
+from models import SavedReportFilter, SavedReportFilterRead, SavedReportFilterCreate
 from typing import List
 from uuid import UUID
 

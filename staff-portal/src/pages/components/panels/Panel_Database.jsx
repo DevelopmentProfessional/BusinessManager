@@ -9,10 +9,10 @@ import {
   DocumentTextIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
-} from "../../../icons";
+} from "../../../../../Shared/icons";
 import Manager_DatabaseConnection from "../utils/Manager_DatabaseConnection";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputFile } from "../Inputs";
+import { InputFile } from "../../../../../Shared/components/Inputs";
 
 const Panel_Database = ({
   settingsPanelStyle,

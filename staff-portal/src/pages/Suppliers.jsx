@@ -5,7 +5,7 @@ import PageTableFooter from "./components/footers/Page_TableFooter";
 import PageTableHeader from "./components/tables/Page_TableHeader";
 import PageTableRow from "./components/tables/Page_TableRow";
 import Footer_Actions from "./components/footers/Footer_Actions";
-import { InputNumber, InputText, InputTextarea } from "./components/Inputs";
+import { InputNumber, InputText, InputTextarea } from "../../../Shared/components/Inputs";
 import Button_Toolbar from "./components/buttons/Button_Toolbar";
 import Button_Icon from "./components/buttons/Button_Icon";
 import Dropdown_Custom from "./components/dropdowns/Dropdown_Custom";
@@ -36,7 +36,7 @@ import {
   PlusIcon,
   TrashIcon,
   XMarkIcon,
-} from "../icons";
+} from "../../../Shared/icons";
 
 const supplierErrorMessage = (error, fallback) =>
   String(error?.response?.data?.detail || error?.message || fallback);

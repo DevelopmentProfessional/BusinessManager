@@ -4,7 +4,7 @@
 # PURPOSE:
 #   Defines every SQLModel table class (ORM), every Pydantic read/create/
 #   update schema, and all Python Enum types used across the BusinessManager
-#   backend. This file is the single source of truth for the database schema.
+#   staff-api. This file is the single source of truth for the database schema.
 #
 # FUNCTIONAL PARTS:
 #   [1]  Imports                     — SQLModel, SQLAlchemy, stdlib

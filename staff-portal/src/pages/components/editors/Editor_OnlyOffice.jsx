@@ -207,7 +207,7 @@ export default function Editor_OnlyOffice({ documentId }) {
     if (!hasConnector || saving) return;
     setSaving(true);
     try {
-      // Trigger OnlyOffice to save; backend callback will persist the file
+      // Trigger OnlyOffice to save; staff-api callback will persist the file
       connectorRef.current?.executeMethod?.("Save");
       // Provide brief visual feedback even though save is async via callback
       setTimeout(() => setSaving(false), 1200);

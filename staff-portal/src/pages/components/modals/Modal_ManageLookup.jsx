@@ -3,13 +3,13 @@
 // e.g. client/employee/document statuses and service categories.
 // Mirrors the Manage Subscriptions modal pattern on the Clients page.
 import React, { useEffect, useMemo, useState } from "react";
-import { InputText, InputTextarea } from "../Inputs";
+import { InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import { showConfirm } from "../../../services/showConfirm";
 import { sortItemsAlphabetically } from "../../../utils/displaySort";
 import SettingsMasterDetail, { SettingsMasterDetailTable } from "../layout/Settings_MasterDetail";
-import { XMarkIcon, CheckIcon, PlusIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, PlusIcon } from "../../../../../Shared/icons";
 
 const NEW_ITEM_ID = "new";
 

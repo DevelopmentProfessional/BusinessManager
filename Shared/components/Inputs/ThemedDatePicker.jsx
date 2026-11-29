@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import DatePicker from "react-datepicker";
 import { format, isValid, parseISO } from "date-fns";
-import { CalendarDaysIcon, ClockIcon } from "../../../icons";
+import { CalendarDaysIcon, ClockIcon } from "../../icons";
 
 function parseValue(value, mode) {
   if (!value) return null;

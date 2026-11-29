@@ -1,5 +1,5 @@
 import React, { useId, useState } from "react";
-import { ChevronDownIcon } from "../../../icons";
+import { ChevronDownIcon } from "../../../../../Shared/icons";
 
 export default function Accordion({
   header,

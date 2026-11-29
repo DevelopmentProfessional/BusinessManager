@@ -7,20 +7,20 @@ files:
 file_exists_behavior: OVERWRITE
 hooks:
   BeforeInstall:
-    - location: scripts/stop_server.sh
+    - location: Shared/scripts/stop_server.sh
       timeout: 60
       runas: root
   AfterInstall:
-    - location: scripts/configure_security_environment.sh
+    - location: Shared/scripts/configure_security_environment.sh
       timeout: 120
       runas: root
-    - location: scripts/install_dependencies.sh
+    - location: Shared/scripts/install_dependencies.sh
       timeout: 300
       runas: root
-    - location: scripts/seed_company_75597.sh
+    - location: Shared/scripts/seed_company_75597.sh
       timeout: 300
       runas: root
   ApplicationStart:
-    - location: scripts/restart_server.sh
+    - location: Shared/scripts/restart_server.sh
       timeout: 180
       runas: root

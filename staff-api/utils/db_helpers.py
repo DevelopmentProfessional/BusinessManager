@@ -1,4 +1,4 @@
-# FILE: backend/utils/db_helpers.py
+# FILE: staff-api/utils/db_helpers.py
 # Shared database utility helpers used across routers.
 
 from fastapi import HTTPException

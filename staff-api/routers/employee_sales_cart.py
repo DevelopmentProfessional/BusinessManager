@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
 try:
-    from backend.database import get_session
-    from backend.models import EmployeeSalesCartItem, EmployeeSalesCartItemRead, EmployeeSalesCartItemUpsert, User
-    from backend.routers.auth import get_current_user, require_page_permission
+    from database import get_session
+    from models import EmployeeSalesCartItem, EmployeeSalesCartItemRead, EmployeeSalesCartItemUpsert, User
+    from routers.auth import get_current_user, require_page_permission
 except ModuleNotFoundError:
     from database import get_session  # type: ignore
     from models import EmployeeSalesCartItem, EmployeeSalesCartItemRead, EmployeeSalesCartItemUpsert, User  # type: ignore

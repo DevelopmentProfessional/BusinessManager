@@ -1,7 +1,7 @@
 // FILE: Modal_Employees_Settings.jsx
 // Dedicated settings/controls modal for the Employees page
 import React from "react";
-import { UserGroupIcon, CheckCircleIcon, BuildingOfficeIcon } from "../../../icons";
+import { UserGroupIcon, CheckCircleIcon, BuildingOfficeIcon } from "../../../../../Shared/icons";
 import PageControlsModal from "./Page_ControlsModal";
 import { Accordion } from "../accordions";
 import Button_Toolbar from "../buttons/Button_Toolbar";

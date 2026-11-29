@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from backend.routers.payroll import _calculate_compensation_gross, _service_revenue_for_period
+from routers.payroll import _calculate_compensation_gross, _service_revenue_for_period
 
 
 def test_compensation_starts_only_above_twice_base_pay():

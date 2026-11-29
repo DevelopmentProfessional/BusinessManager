@@ -25,11 +25,11 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { XMarkIcon, CheckIcon, ArrowUpTrayIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, ArrowUpTrayIcon } from "../../../../../Shared/icons";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import Modal_BulkImport from "../modals/Modal_ImportBulk";
-import { InputText, InputNumber, InputDate, InputTextarea, InputCheckbox } from "../Inputs";
+import { InputText, InputNumber, InputDate, InputTextarea, InputCheckbox } from "../../../../../Shared/components/Inputs";
 
 // ─── 2 STATE & EFFECTS ─────────────────────────────────────────────────────────
 export default function Form_Client({ client, initialName = "", onSubmit, onCancel, error = null, onBulkImport = null, memberships = [] }) {

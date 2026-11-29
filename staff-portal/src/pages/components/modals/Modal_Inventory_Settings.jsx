@@ -1,7 +1,7 @@
 // FILE: Modal_Inventory_Settings.jsx
 // Dedicated settings/controls modal for the Inventory page
 import React from "react";
-import { TagIcon } from "../../../icons";
+import { TagIcon } from "../../../../../Shared/icons";
 import PageControlsModal from "./Page_ControlsModal";
 import { Accordion } from "../accordions";
 import Button_Toolbar from "../buttons/Button_Toolbar";

@@ -32,7 +32,7 @@
  * ============================================================
  */
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { XMarkIcon, TagIcon, SparklesIcon, CubeIcon, PlusIcon, MinusIcon, MapPinIcon, WrenchScrewdriverIcon, BuildingOfficeIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, BeakerIcon } from "../../../icons";
+import { XMarkIcon, TagIcon, SparklesIcon, CubeIcon, PlusIcon, MinusIcon, MapPinIcon, WrenchScrewdriverIcon, BuildingOfficeIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, BeakerIcon } from "../../../../../Shared/icons";
 import { CheckCircleIcon as CheckCircleSolid } from "@heroicons/react/24/solid";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
@@ -49,7 +49,7 @@ import FeatureSection from "../panels/Panel_Features";
 import AssetUnitsPanel from "../panels/Panel_AssetUnits";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Dropdown_InventoryPurchaseUnit from "../dropdowns/Dropdown_InventoryPurchaseUnit";
-import { InputText, InputNumber, InputDate, InputTextarea, InputCheckbox } from "../Inputs";
+import { InputText, InputNumber, InputDate, InputTextarea, InputCheckbox } from "../../../../../Shared/components/Inputs";
 import ImagePreview from "../media/ImagePreview";
 
 const AuthenticatedImagePreview = ({ image, ...props }) => (

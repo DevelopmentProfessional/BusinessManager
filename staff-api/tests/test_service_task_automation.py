@@ -7,10 +7,10 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from backend.models import Schedule, Service, Task, User
-from backend.routers import isud
-from backend.routers.tasks import TaskStatusUpdate, update_my_task_status
-from backend.service_task_automation import (
+from models import Schedule, Service, Task, User
+from routers import isud
+from routers.tasks import TaskStatusUpdate, update_my_task_status
+from service_task_automation import (
     normalize_service_task_automation,
     sync_service_automation_tasks,
 )

@@ -26,9 +26,9 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { InputDate, InputNumber, InputTextarea } from "../Inputs";
+import { InputDate, InputNumber, InputTextarea } from "../../../../../Shared/components/Inputs";
 import { payrollAPI } from "../../../services/api";
-import { XMarkIcon, CheckIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon } from "../../../../../Shared/icons";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
@@ -276,7 +276,7 @@ export default function Modal_Pay_Employee({ isOpen, onClose, employee, onPaySuc
         employment_type: normalizedEmploymentType || "salary",
       };
       if (usesCompensationPlan) {
-        // The backend recalculates from paid service transactions for this period.
+        // The staff-api recalculates from paid service transactions for this period.
       } else if (isHourly) {
         payload.hours_worked = payForm.hours_worked !== "" ? parseFloat(payForm.hours_worked) : 0;
         payload.hourly_rate_snapshot = employee?.hourly_rate || 0;

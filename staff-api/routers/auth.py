@@ -52,8 +52,8 @@ import os
 import secrets
 import uuid as uuid_mod
 import bcrypt
-from backend.database import get_session
-from backend.models import (
+from database import get_session
+from models import (
     User, UserCreate, UserUpdate, UserRead, UserPermission, UserPermissionCreate,
     UserPermissionUpdate, UserPermissionRead, LoginRequest, LoginResponse,
     PasswordResetRequest, PasswordChangeRequest, UserRole, PermissionType,

@@ -23,10 +23,10 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { CheckIcon, XMarkIcon, ChevronDownIcon } from "../../../icons";
+import { CheckIcon, XMarkIcon, ChevronDownIcon } from "../../../../../Shared/icons";
 import { featuresAPI, inventoryFeaturesAPI } from "../../../services/api";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputCheckbox, InputNumber, InputText, InputTextarea } from "../Inputs";
+import { InputCheckbox, InputNumber, InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
 import Modal from "../modals/Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";

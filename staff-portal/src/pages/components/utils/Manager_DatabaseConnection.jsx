@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { ChevronDownIcon, ChevronUpIcon, PlusIcon, XMarkIcon, EyeIcon, EyeSlashIcon } from "../../../icons";
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon, XMarkIcon, EyeIcon, EyeSlashIcon } from "../../../../../Shared/icons";
 import api from "../../../services/api";
 import { showConfirm } from "../../../services/showConfirm";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Modal from "../modals/Modal";
-import { InputText, InputNumber, InputTextarea, InputCheckbox } from "../Inputs";
+import { InputText, InputNumber, InputTextarea, InputCheckbox } from "../../../../../Shared/components/Inputs";
 
 const ENVIRONMENT_OPTIONS = [{ value: "production", label: "Production" }];
 const SSL_MODE_OPTIONS = [

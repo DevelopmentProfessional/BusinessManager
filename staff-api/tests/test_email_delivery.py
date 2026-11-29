@@ -4,8 +4,8 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from backend import email_delivery
-from backend.routers import email as email_router
+import email_delivery
+from routers import email as email_router
 
 
 def test_send_email_requires_configured_sender(monkeypatch):

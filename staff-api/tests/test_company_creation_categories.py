@@ -4,14 +4,14 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from backend.company_scaffold import (
+from company_scaffold import (
     BUSINESS_CATEGORIES,
     _load_template_seed_rows,
     normalize_business_category,
     seed_company_scaffold,
 )
-from backend.models import Company
-from backend.routers.company_registration import (
+from models import Company
+from routers.company_registration import (
     CompanyInfo,
     CompanyRegistrationRequest,
     CompanyRegistrationResponse,

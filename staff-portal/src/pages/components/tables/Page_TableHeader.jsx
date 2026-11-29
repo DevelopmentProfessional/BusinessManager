@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpIcon, ArrowDownIcon } from "../../../icons";
+import { ArrowUpIcon, ArrowDownIcon } from "../../../../../Shared/icons";
 
 /**
  * PageTableHeader

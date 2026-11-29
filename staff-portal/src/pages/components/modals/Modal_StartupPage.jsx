@@ -16,7 +16,7 @@ import {
   DocumentIcon,
   TruckIcon,
   ChartBarIcon,
-} from "../../../icons";
+} from "../../../../../Shared/icons";
 
 export const STARTUP_PAGE_OPTIONS = [
   { value: "schedule", label: "Schedule", description: "Calendar and appointments", icon: CalendarDaysIcon },

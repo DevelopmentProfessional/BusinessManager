@@ -3,8 +3,8 @@ from uuid import uuid4
 
 from sqlmodel import select
 
-from backend.models import Schedule, UserRole
-from backend.routers import isud
+from models import Schedule, UserRole
+from routers import isud
 
 
 def _user(role=UserRole.EMPLOYEE):

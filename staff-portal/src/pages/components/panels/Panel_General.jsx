@@ -2,15 +2,15 @@
 // Renders the general settings panel for managers/admins: application info, company info, branding, notifications, and client portal branding.
 
 import React from "react";
-import { InformationCircleIcon, BriefcaseIcon, SwatchIcon, BellIcon, CheckCircleIcon, ArrowUpTrayIcon, Squares2X2Icon, ArrowPathIcon, ClockIcon, CircleStackIcon, FolderIcon, XMarkIcon, XCircleIcon, CreditCardIcon, EnvelopeIcon } from "../../../icons";
+import { InformationCircleIcon, BriefcaseIcon, SwatchIcon, BellIcon, CheckCircleIcon, ArrowUpTrayIcon, Squares2X2Icon, ArrowPathIcon, ClockIcon, CircleStackIcon, FolderIcon, XMarkIcon, XCircleIcon, CreditCardIcon, EnvelopeIcon } from "../../../../../Shared/icons";
 import Button_App from "../buttons/Button_App";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Modal from "../modals/Modal";
 import { documentsAPI } from "../../../services/api";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputCheckbox, InputNumber, InputText, InputFile, InputColor } from "../Inputs";
+import { InputCheckbox, InputNumber, InputText, InputFile, InputColor } from "../../../../../Shared/components/Inputs";
 import { Accordion } from "../accordions";
-import ColorPickerField from "../fields/ColorPickerField";
+import ColorPickerField from "../../../../../Shared/components/fields/ColorPickerField";
 
 const SECTION_BODY_MAX_HEIGHT = "min(52vh, calc(var(--vvp-height, 100dvh) - 14rem))";
 

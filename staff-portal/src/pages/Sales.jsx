@@ -43,7 +43,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import useFetchOnce from "../services/useFetchOnce";
 import { useLocation, useNavigate } from "react-router-dom";
 import usePagePermission from "../services/usePagePermission";
-import { ShoppingCartIcon, XMarkIcon, UserIcon, PlusIcon, MinusIcon, MagnifyingGlassIcon, SparklesIcon, CubeIcon, FunnelIcon, UserCircleIcon, ArrowTrendingUpIcon, Cog6ToothIcon, DocumentTextIcon } from "../icons";
+import { ShoppingCartIcon, XMarkIcon, UserIcon, PlusIcon, MinusIcon, MagnifyingGlassIcon, SparklesIcon, CubeIcon, FunnelIcon, UserCircleIcon, ArrowTrendingUpIcon, Cog6ToothIcon, DocumentTextIcon } from "../../../Shared/icons";
 import useStore from "../services/useStore";
 import Button_Toolbar from "./components/buttons/Button_Toolbar";
 import Button_AppRefresh from "./components/buttons/Button_AppRefresh";
@@ -61,7 +61,7 @@ import Modal_Feature_Select_Sales from "./components/modals/Modal_SalesFeatureSe
 import Modal_TemplateUse from "./components/modals/Modal_TemplateUse";
 import Dropdown_Custom from "./components/dropdowns/Dropdown_Custom";
 import Dropup_Menu from "./components/dropdowns/Dropup_Menu";
-import { InputDate, InputText } from "./components/Inputs";
+import { InputDate, InputText } from "../../../Shared/components/Inputs";
 import { useAuthenticatedImageSrc } from "./components/utils/Utils_Image";
 import useViewMode from "../services/useViewMode";
 import { sortItemsAlphabetically } from "../utils/displaySort";
@@ -1577,7 +1577,7 @@ export default function Sales() {
           await applySubscriptionsForSale(selectedClient.id, soldSubscriptions);
         }
 
-        // Stock is finalized by the backend after every sale line is persisted.
+        // Stock is finalized by the staff-api after every sale line is persisted.
         const allSoldMap = {};
 
         if (!reusedExisting)

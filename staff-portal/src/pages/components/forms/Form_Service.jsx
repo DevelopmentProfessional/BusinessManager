@@ -39,7 +39,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { XMarkIcon, CheckIcon, PlusIcon, SparklesIcon, ArrowUpTrayIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, PlusIcon, SparklesIcon, ArrowUpTrayIcon } from "../../../../../Shared/icons";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import { inventoryAPI, employeesAPI, serviceRelationsAPI, serviceRecipeAPI, serviceCategoriesAPI, servicesAPI } from "../../../services/api";
@@ -47,7 +47,7 @@ import Widget_Camera from "../widgets/Widget_Camera";
 import Modal_BulkImport from "../modals/Modal_ImportBulk";
 import Modal_Employee_Form from "../modals/Modal_Employee_Form";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputText, InputNumber, InputTextarea, InputCheckbox } from "../Inputs";
+import { InputText, InputNumber, InputTextarea, InputCheckbox } from "../../../../../Shared/components/Inputs";
 import Table from "../tables/Table";
 import useStore from "../../../services/useStore";
 

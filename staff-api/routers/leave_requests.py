@@ -23,9 +23,9 @@ from fastapi import APIRouter, Depends, HTTPException, Body
 from sqlmodel import Session, select
 from uuid import UUID
 from datetime import datetime
-from backend.database import get_session
-from backend.models import LeaveRequest, OnboardingRequest, OffboardingRequest, User, UserRole
-from backend.routers.auth import get_current_user
+from database import get_session
+from models import LeaveRequest, OnboardingRequest, OffboardingRequest, User, UserRole
+from routers.auth import get_current_user
 
 router = APIRouter()
 

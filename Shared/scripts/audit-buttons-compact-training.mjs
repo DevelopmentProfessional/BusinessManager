@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = process.cwd();
-const TARGET = path.join(ROOT, "frontend", "src");
+const TARGET = path.join(ROOT, "staff-portal", "src");
 const REPORT_DIR = path.join(ROOT, "reports");
 const REPORT_PATH = path.join(REPORT_DIR, "button-compact-training-audit.json");
 

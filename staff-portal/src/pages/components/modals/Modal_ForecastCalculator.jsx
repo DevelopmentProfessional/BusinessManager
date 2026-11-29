@@ -28,11 +28,11 @@
  */
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { XMarkIcon, CalculatorIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, ArrowDownTrayIcon, DocumentArrowUpIcon, CodeBracketIcon, DocumentTextIcon } from "../../../icons";
+import { XMarkIcon, CalculatorIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, ArrowDownTrayIcon, DocumentArrowUpIcon, CodeBracketIcon, DocumentTextIcon } from "../../../../../Shared/icons";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
-import { InputCheckbox, InputNumber, InputText } from "../Inputs";
+import { InputCheckbox, InputNumber, InputText } from "../../../../../Shared/components/Inputs";
 import { Line } from "react-chartjs-2";
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler } from "chart.js";
 

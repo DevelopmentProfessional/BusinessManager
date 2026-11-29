@@ -37,7 +37,7 @@ def main() -> None:
     repository_root = Path(__file__).resolve().parents[2]
     sys.path.insert(0, str(repository_root))
 
-    from backend.database import engine
+    from database import engine
 
     print(f"Company 03200 appointment sales backfill: {run_migration(engine)}")
 

@@ -36,19 +36,21 @@ wait_for_health() {
 systemctl daemon-reload
 restart_service staff-api.service
 restart_service client-api.service
+restart_service company-api.service
 
-BACKEND_ENV_FILE="/opt/businessmanager/backend/.env"
+BACKEND_ENV_FILE="/opt/businessmanager/staff-api/.env"
 if [ -f "$BACKEND_ENV_FILE" ]; then
 	set -a
 	. "$BACKEND_ENV_FILE"
 	set +a
 fi
 
-cd /opt/businessmanager
-/usr/bin/python3.11 -m backend.migrations.backfill_03200_appointments || echo "Notice: Standalone backfill check completed or will run on staff-api startup."
+cd /opt/businessmanager/staff-api
+/usr/bin/python3.11 -m migrations.backfill_03200_appointments || echo "Notice: Standalone backfill check completed or will run on staff-api startup."
 
 wait_for_health staff-api.service http://127.0.0.1:8000/health
 wait_for_health client-api.service http://127.0.0.1:8001/health
+wait_for_health company-api.service http://127.0.0.1:8002/health
 
 echo "Services restarted and company 03200 appointment backfill checked."
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CompanyCreation — Web UI
+company-portal — Web UI
 ========================
 Run:  python app.py
 Then open: http://localhost:8765
@@ -24,12 +24,12 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 try:
-  from backend.company_scaffold import seed_company_scaffold
+  from staff_api.company_scaffold import seed_company_scaffold
 except Exception:
   _repo_root_for_scaffold = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
   if _repo_root_for_scaffold not in sys.path:
     sys.path.insert(0, _repo_root_for_scaffold)
-  from backend.company_scaffold import seed_company_scaffold
+  from staff_api.company_scaffold import seed_company_scaffold
 
 # ── DB state (mutable at runtime via /set-db) ──────────────────────────────────
 _db_url  = ""
@@ -60,7 +60,7 @@ def _set_active_db(raw_url: str):
     _engine   = _make_engine(url)
 
 def _resolve_initial_db_url() -> str:
-  # First choice: a CompanyCreation-specific env var, if provided.
+  # First choice: a company-portal-specific env var, if provided.
   explicit_url = os.environ.get("COMPANY_CREATION_DATABASE_URL", "").strip()
   if explicit_url:
     return explicit_url
@@ -81,9 +81,9 @@ def _resolve_initial_db_url() -> str:
   if env_url:
     return env_url
 
-  # Fallback: reuse backend database environment configuration
+  # Fallback: reuse staff_api database environment configuration
   try:
-    from backend.db_config import get_database_url
+    from staff_api.db_config import get_database_url
     return get_database_url()
   except Exception:
     pass
@@ -92,14 +92,14 @@ def _resolve_initial_db_url() -> str:
     parent = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if parent not in sys.path:
       sys.path.insert(0, parent)
-    from backend.db_config import get_database_url
+    from staff_api.db_config import get_database_url
     return get_database_url()
   except Exception as e:
     raise RuntimeError(
-      "No PostgreSQL database URL found. Set DATABASE_URL in .env or configure backend/db_config.py."
+      "No PostgreSQL database URL found. Set DATABASE_URL in .env or configure staff_api/db_config.py."
     ) from e
 
-# Bootstrap from env / .env, or backend db_config fallback
+# Bootstrap from env / .env, or staff_api db_config fallback
 _initial_url = _resolve_initial_db_url()
 _set_active_db(_initial_url)
 
@@ -152,7 +152,7 @@ def _resolve_admin_role_label(conn):
   return "admin"
 
 def _ensure_bootstrap_tables():
-  """Create the minimum required tables for CompanyCreation in PostgreSQL."""
+  """Create the minimum required tables for company-portal in PostgreSQL."""
   import threading
   
   def _do_bootstrap():
@@ -213,7 +213,7 @@ def _ensure_bootstrap_tables():
 _ensure_bootstrap_tables()
 
 # ── FastAPI app ────────────────────────────────────────────────────────────────
-app = FastAPI(title="CompanyCreation", docs_url=None, redoc_url=None)
+app = FastAPI(title="company-portal", docs_url=None, redoc_url=None)
 
 # ── Request model ──────────────────────────────────────────────────────────────
 class CreateRequest(BaseModel):

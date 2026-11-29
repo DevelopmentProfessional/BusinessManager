@@ -1,5 +1,5 @@
-from backend import database
-from backend.models import UserPermission
+import database
+from models import UserPermission
 
 
 def test_permissiontype_storage_labels_include_payment_permissions():
@@ -411,7 +411,7 @@ def test_discount_rule_deal_type_migration_adds_column(monkeypatch):
 
 
 def test_03200_appointment_backfill_executes_packaged_sql_and_reads_marker():
-    from backend.migrations import backfill_03200_appointments as migration
+    from migrations import backfill_03200_appointments as migration
 
     statements = []
     details = {
@@ -454,7 +454,7 @@ def test_03200_appointment_backfill_executes_packaged_sql_and_reads_marker():
 def test_03200_appointment_backfill_sql_is_scoped_and_price_independent():
     from pathlib import Path
 
-    from backend.migrations import backfill_03200_appointments as migration
+    from migrations import backfill_03200_appointments as migration
 
     sql_path = Path(migration.__file__).with_name("backfill_03200_appointment_sales.sql")
     sql = sql_path.read_text(encoding="utf-8")
@@ -473,7 +473,7 @@ def test_03200_appointment_backfill_sql_is_scoped_and_price_independent():
 def test_database_calls_03200_appointment_backfill(monkeypatch):
     called = []
 
-    from backend.migrations import backfill_03200_appointments as migration
+    from migrations import backfill_03200_appointments as migration
 
     monkeypatch.setattr(migration, "run_migration", lambda _engine: called.append("backfill") or {"status": "completed"})
 

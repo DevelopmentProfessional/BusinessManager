@@ -46,7 +46,7 @@
  *   2026-05-26 | GitHub Copilot | Added left-column row delete action and removed delete button from employee edit form
  *   2026-07-24 | GitHub Copilot | Replaced row delete with selection-first bulk delete and grouped selected edit/delete actions
  *   2026-07-26 | GitHub Copilot | Added initiate_refunds to assignable permission options for roles
- *   2026-09-11 | GitHub Copilot | Added backend-supported delete permission to role and user assignment options
+ *   2026-09-11 | GitHub Copilot | Added staff-api-supported delete permission to role and user assignment options
  *   2026-09-11 | GitHub Copilot | Removed unused imports/handlers and dead payroll helper vars to reduce ESLint warnings
  *   2026-11-15 | GitHub Copilot | Routed employee chat actions through the shared circular icon button
  *   2026-11-25 | GitHub Copilot | Added footer access to role and department managers
@@ -60,7 +60,7 @@ import { formatDateTime } from "../utils/dateFormatters";
 import { S } from "../utils/strings";
 import useFetchOnce from "../services/useFetchOnce";
 import usePagePermission from "../services/usePagePermission";
-import { PlusIcon, XMarkIcon, UserGroupIcon, CheckCircleIcon, ChatBubbleLeftIcon, LockClosedIcon, Cog6ToothIcon, CurrencyDollarIcon, ClipboardDocumentListIcon, ShieldCheckIcon, PencilSquareIcon, TrashIcon, DocumentTextIcon } from "../icons";
+import { PlusIcon, XMarkIcon, UserGroupIcon, CheckCircleIcon, ChatBubbleLeftIcon, LockClosedIcon, Cog6ToothIcon, CurrencyDollarIcon, ClipboardDocumentListIcon, ShieldCheckIcon, PencilSquareIcon, TrashIcon, DocumentTextIcon } from "../../../Shared/icons";
 import Button_Toolbar from "./components/buttons/Button_Toolbar";
 import Button_AppRefresh from "./components/buttons/Button_AppRefresh";
 import Button_Icon from "./components/buttons/Button_Icon";
@@ -225,7 +225,7 @@ export default function Employees() {
         }
         setPaidEmployeeIds(statuses);
       } catch {
-        // silent — backend may be unavailable
+        // silent — staff-api may be unavailable
       }
     };
 
@@ -927,7 +927,7 @@ export default function Employees() {
   // ─── [9b] SHARED CONSTANTS & PAYROLL PERIOD HELPERS ────────────────────────
   // pages/permissions/roles are used by both the permission and role modals.
   const pages = ["clients", "inventory", "suppliers", "sales", "services", "employees", "schedule", "documents", "templates", "insurance", "tasks", "leave", "reports", "admin"];
-  const permissions = ["read", "read_all", "view_all", "write", "write_self_only", "write_all", "delete", "approve_payments", "initiate_refunds", "admin"]; // Keep in sync with backend PermissionType enum
+  const permissions = ["read", "read_all", "view_all", "write", "write_self_only", "write_all", "delete", "approve_payments", "initiate_refunds", "admin"]; // Keep in sync with staff-api PermissionType enum
   const roles = ["admin", "manager", "employee", "viewer"];
 
   // Helper function to determine current pay period based on pay_frequency

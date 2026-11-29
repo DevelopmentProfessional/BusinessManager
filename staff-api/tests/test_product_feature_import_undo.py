@@ -2,7 +2,7 @@ import json
 from types import SimpleNamespace
 from uuid import uuid4
 
-from backend.models import (
+from models import (
     DescriptiveFeature,
     FeatureOption,
     InventoryFeature,
@@ -10,8 +10,8 @@ from backend.models import (
     InventoryFeatureOptionData,
     UserUndoAction,
 )
-from backend.routers import isud
-from backend.routers.products import BulkFeatureIn, _merge_bulk_features
+from routers import isud
+from routers.products import BulkFeatureIn, _merge_bulk_features
 
 
 class _Result:

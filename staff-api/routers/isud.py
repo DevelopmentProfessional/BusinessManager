@@ -65,17 +65,17 @@ from sqlalchemy import and_, or_, func, text
 from sqlmodel import SQLModel, select as sql_select
 import stripe
 
-from ..database import get_session
-from ..email_delivery import EmailDeliveryError, send_email
-from ..models import *
-from .auth import SECRET_KEY, get_current_user, get_current_company_id, get_user_permissions_list, has_page_permission
-from ..inventory_costing import (
+from database import get_session
+from email_delivery import EmailDeliveryError, send_email
+from models import *
+from routers.auth import SECRET_KEY, get_current_user, get_current_company_id, get_user_permissions_list, has_page_permission
+from inventory_costing import (
     add_inventory_cost_layer,
     consume_inventory_fifo,
     create_opening_stock_layer,
     fallback_unit_cost,
 )
-from ..service_task_automation import (
+from service_task_automation import (
     normalize_service_task_automation,
     sync_service_automation_tasks,
 )
@@ -1024,7 +1024,7 @@ def _build_model_mapping() -> Dict[str, Type[SQLModel]]:
     mapping = {}
     
     # Get all classes from the models module
-    models_module = __import__('backend.models', fromlist=[''])
+    models_module = __import__('models', fromlist=[''])
     
     for name, obj in inspect.getmembers(models_module, inspect.isclass):
         # Check if it's a SQLModel subclass with table=True
@@ -1556,7 +1556,7 @@ async def insert_with_file(
                 current_user.company_id or "",
             )
         if isinstance(record, Inventory):
-            from ..inventory_replenishment import maybe_generate_immediate_draft
+            from inventory_replenishment import maybe_generate_immediate_draft
             maybe_generate_immediate_draft(session, record)
         session.commit()
     except HTTPException:
@@ -1693,11 +1693,11 @@ async def backfill_03200_paid_appointments(
         raise HTTPException(status_code=403, detail="Unauthorized for company 03200 backfill")
 
     try:
-        from backend.migrations.backfill_03200_appointments import run_migration
+        from migrations.backfill_03200_appointments import run_migration
     except ModuleNotFoundError:
         from migrations.backfill_03200_appointments import run_migration  # type: ignore
 
-    from backend.database import engine
+    from database import engine
     try:
         return run_migration(engine)
     except Exception as exc:

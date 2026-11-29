@@ -1,7 +1,7 @@
 import pytest
 from fastapi import HTTPException
 
-from backend import main
+import main
 
 
 class _Connection:

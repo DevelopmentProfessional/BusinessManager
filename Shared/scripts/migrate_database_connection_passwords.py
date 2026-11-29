@@ -9,18 +9,22 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
 from sqlmodel import Session, select
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-load_dotenv(PROJECT_ROOT / "backend" / ".env", override=True)
-load_dotenv(PROJECT_ROOT / "backend" / ".security.env", override=True)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+STAFF_API_ROOT = PROJECT_ROOT / "staff-api"
+load_dotenv(STAFF_API_ROOT / ".env", override=True)
+load_dotenv(STAFF_API_ROOT / ".security.env", override=True)
+if str(STAFF_API_ROOT) not in sys.path:
+    sys.path.insert(0, str(STAFF_API_ROOT))
 
-from backend.database import engine
-from backend.models import DatabaseConnection
+from database import engine
+from models import DatabaseConnection
 
 
 def _get_fernet() -> Fernet:

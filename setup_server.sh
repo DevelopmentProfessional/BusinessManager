@@ -1,11 +1,11 @@
 #!/bin/bash
 set -e
 
-BACKEND_ENV_FILE="/opt/businessmanager/backend/.env"
-SECURITY_ENV_FILE="/opt/businessmanager/backend/.security.env"
+BACKEND_ENV_FILE="/opt/businessmanager/staff-api/.env"
+SECURITY_ENV_FILE="/opt/businessmanager/staff-api/.security.env"
 
 if [ ! -f "$BACKEND_ENV_FILE" ]; then
-    echo "ERROR: Missing $BACKEND_ENV_FILE; create the backend environment file before running setup."
+    echo "ERROR: Missing $BACKEND_ENV_FILE; create the staff-api environment file before running setup."
     exit 1
 fi
 
@@ -28,7 +28,7 @@ chmod 600 "$BACKEND_ENV_FILE"
 if ! id -u businessmanager >/dev/null 2>&1; then
     useradd --system --home-dir /opt/businessmanager --shell /usr/sbin/nologin businessmanager
 fi
-install -d -o businessmanager -g businessmanager -m 750 /opt/businessmanager/backend/uploads
+install -d -o businessmanager -g businessmanager -m 750 /opt/businessmanager/staff-api/uploads
 
 # Staff API systemd service
 cat > /etc/systemd/system/staff-api.service << 'EOF'
@@ -39,17 +39,17 @@ After=network.target docker.service
 [Service]
 User=businessmanager
 Group=businessmanager
-WorkingDirectory=/opt/businessmanager
-EnvironmentFile=/opt/businessmanager/backend/.env
-EnvironmentFile=-/opt/businessmanager/backend/.security.env
-ExecStart=/usr/bin/python3.11 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+WorkingDirectory=/opt/businessmanager/staff-api
+EnvironmentFile=/opt/businessmanager/staff-api/.env
+EnvironmentFile=-/opt/businessmanager/staff-api/.security.env
+ExecStart=/usr/bin/python3.11 -m uvicorn main:app --host 127.0.0.1 --port 8000
 Restart=always
 RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/businessmanager/backend/uploads
+ReadWritePaths=/opt/businessmanager/staff-api/uploads
 
 [Install]
 WantedBy=multi-user.target
@@ -79,6 +79,30 @@ ProtectHome=true
 WantedBy=multi-user.target
 EOF
 
+# Company Manager API systemd service
+cat > /etc/systemd/system/company-api.service << 'EOF'
+[Unit]
+Description=BusinessManager Company Manager API
+After=network.target docker.service
+
+[Service]
+User=businessmanager
+Group=businessmanager
+WorkingDirectory=/opt/businessmanager/company-api
+EnvironmentFile=/opt/businessmanager/staff-api/.env
+EnvironmentFile=-/opt/businessmanager/staff-api/.security.env
+ExecStart=/usr/bin/python3.11 -m uvicorn main:app --host 127.0.0.1 --port 8002
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 # Daily delayed app startup (10:10 AM Bermuda)
 cat > /etc/systemd/system/businessmanager-app-start.service << 'EOF'
 [Unit]
@@ -87,7 +111,7 @@ After=network.target docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/bash /opt/businessmanager/scripts/restart_server.sh
+ExecStart=/bin/bash /opt/businessmanager/Shared/scripts/restart_server.sh
 EOF
 
 cat > /etc/systemd/system/businessmanager-app-start.timer << 'EOF'
@@ -112,7 +136,7 @@ map $http_origin $cors_allow_origin {
 }
 
 # Upstream servers
-upstream staff_api {
+upstream staff-api {
     server 127.0.0.1:8000 max_fails=3 fail_timeout=30s;
 }
 
@@ -120,11 +144,40 @@ upstream client_api {
     server 127.0.0.1:8001 max_fails=3 fail_timeout=30s;
 }
 
+upstream company_api {
+    server 127.0.0.1:8002 max_fails=3 fail_timeout=30s;
+}
+
 # API Proxy server
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
     server_name _;
+
+    # Company Manager API routes
+    location /api/v1/company-registration/ {
+        if ($request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin $cors_allow_origin always;
+            add_header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, PATCH, OPTIONS" always;
+            add_header Access-Control-Allow-Headers "Authorization, Content-Type, Accept" always;
+            add_header Access-Control-Allow-Credentials "true" always;
+            add_header Access-Control-Max-Age 86400 always;
+            add_header Vary "Origin" always;
+            return 204;
+        }
+
+        proxy_pass http://company_api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300;
+        proxy_connect_timeout 300;
+        client_max_body_size 10M;
+    }
 
     # Staff API routes
     location /api/v1/ {
@@ -138,7 +191,7 @@ server {
             return 204;
         }
 
-        proxy_pass http://staff_api;
+        proxy_pass http://staff-api;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -178,7 +231,7 @@ server {
 
     # Health check endpoint
     location /health {
-        proxy_pass http://staff_api/health;
+        proxy_pass http://staff-api/health;
         proxy_set_header Host $host;
         access_log off;
     }
@@ -194,9 +247,10 @@ systemctl daemon-reload
 timedatectl set-timezone Atlantic/Bermuda || true
 
 # Enable services to run continuously (not scheduled)
-systemctl enable staff-api client-api
+systemctl enable staff-api client-api company-api
 systemctl start staff-api
 systemctl start client-api
+systemctl start company-api
 
 # Disable and stop the startup timer (services run continuously)
 systemctl disable businessmanager-app-start.timer || true

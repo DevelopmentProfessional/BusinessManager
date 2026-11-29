@@ -48,6 +48,6 @@ export default [
     },
   },
   {
-    ignores: ['dist', 'node_modules', '.venv', 'backend'],
+    ignores: ['dist', 'node_modules', '.venv', 'staff-api'],
   },
 ];

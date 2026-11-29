@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { InputText } from "../Inputs";
+import { InputText } from "../../../../../Shared/components/Inputs";
 import useViewMode from "../../../services/useViewMode";
 
 /**

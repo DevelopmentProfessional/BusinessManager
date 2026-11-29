@@ -1,7 +1,7 @@
 // FILE: Modal_Services_Settings.jsx
 // Dedicated settings/controls modal for the Services page
 import React from "react";
-import { FolderOpenIcon } from "../../../icons";
+import { FolderOpenIcon } from "../../../../../Shared/icons";
 import PageControlsModal from "./Page_ControlsModal";
 import { Accordion } from "../accordions";
 import Button_Toolbar from "../buttons/Button_Toolbar";

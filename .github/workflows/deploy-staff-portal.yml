@@ -6,13 +6,14 @@ on:
       - main
       - Document-Management
     paths:
-      - "frontend/**"
+      - "staff-portal/**"
+      - "Shared/**"
       - "package.json"
       - "package-lock.json"
   workflow_dispatch:
 
 concurrency:
-  group: deploy-frontend-${{ github.ref }}
+  group: deploy-staff-portal-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -23,7 +24,7 @@ env:
   VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.vadpivi.com/api/v1' }}
 
 jobs:
-  deploy-staff-frontend:
+  deploy-staff-portal:
     runs-on: ubuntu-latest
 
     steps:
@@ -50,7 +51,7 @@ jobs:
           VITE_API_URL=${{ env.VITE_API_URL }} VITE_BUILD_TIME=$(TZ="Atlantic/Bermuda" date +"%Y/%m/%d %H:%M") npm run build
 
       - name: Deploy to S3
-        run: aws s3 sync frontend/dist/ s3://${{ env.STAFF_FRONTEND_BUCKET }} --delete
+        run: aws s3 sync staff-portal/dist/ s3://${{ env.STAFF_FRONTEND_BUCKET }} --delete
 
       - name: Invalidate CloudFront cache
         run: |

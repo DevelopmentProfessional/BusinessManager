@@ -2,13 +2,13 @@ __pycache__
 **/__pycache__
 *.pyc
 *.pyo
-frontend/
+staff-portal/
 client-portal/
 client-api/
 node_modules/
-backend/uploads/
+staff-api/uploads/
 *.db
 .env
-ssl/
+config/ssl/
 .git/
 regressiontest/

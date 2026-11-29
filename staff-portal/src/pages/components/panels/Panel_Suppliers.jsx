@@ -9,8 +9,8 @@
  */
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { InputText, InputTextarea } from "../Inputs";
-import { PlusIcon, XMarkIcon, CheckIcon, ChevronUpIcon, ChevronDownIcon, EnvelopeIcon } from "../../../icons";
+import { InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
+import { PlusIcon, XMarkIcon, CheckIcon, ChevronUpIcon, ChevronDownIcon, EnvelopeIcon } from "../../../../../Shared/icons";
 import useStore from "../../../services/useStore";
 import { settingsAPI, suppliersAPI } from "../../../services/api";
 import { showConfirm } from "../../../services/showConfirm";

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { CheckIcon, XMarkIcon } from "../../../icons";
+import { CheckIcon, XMarkIcon } from "../../../../../Shared/icons";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import Modal from "../modals/Modal";
 import Dropdown_Custom from "./Dropdown_Custom";
-import { InputCheckbox } from "../Inputs";
+import { InputCheckbox } from "../../../../../Shared/components/Inputs";
 
 const EMPTY_FILTERS = {};
 

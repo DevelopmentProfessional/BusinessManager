@@ -42,8 +42,8 @@ from datetime import datetime
 from pydantic import BaseModel as PydanticModel
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         DescriptiveFeature, FeatureOption,
         InventoryFeature, InventoryFeatureOptionData, InventoryFeatureCombination,
         Inventory, User,
@@ -52,8 +52,8 @@ try:
         InventoryFeatureCombinationRead, InventoryFeatureCombinationWrite,
         InventoryStockAdjustment, UserRole, UserUndoAction,
     )
-    from backend.routers.auth import get_current_user, get_user_permissions_list, has_page_permission, require_page_permission
-    from backend.inventory_costing import add_inventory_cost_layer, consume_inventory_fifo, fallback_unit_cost
+    from routers.auth import get_current_user, get_user_permissions_list, has_page_permission, require_page_permission
+    from inventory_costing import add_inventory_cost_layer, consume_inventory_fifo, fallback_unit_cost
 except ModuleNotFoundError:
     from database import get_session
     from models import (

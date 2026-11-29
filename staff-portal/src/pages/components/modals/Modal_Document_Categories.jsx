@@ -1,8 +1,8 @@
 // FILE: Modal_Document_Categories.jsx
 // Dedicated modal for managing document categories
 import React, { useState } from "react";
-import { InputText } from "../Inputs";
-import { CheckIcon, PlusIcon, XMarkIcon } from "../../../icons";
+import { InputText } from "../../../../../Shared/components/Inputs";
+import { CheckIcon, PlusIcon, XMarkIcon } from "../../../../../Shared/icons";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import SettingsMasterDetail, { SettingsMasterDetailTable } from "../layout/Settings_MasterDetail";

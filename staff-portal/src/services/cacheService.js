@@ -6,7 +6,7 @@
  *
  * On first site load the full dataset is fetched and cached.
  * On subsequent visits the cached data is served immediately while
- * a lightweight sync check runs in the background.  If the backend
+ * a lightweight sync check runs in the background.  If the staff-api
  * reports a higher count or newer max_created_at the cache fetches
  * only the delta (rows created after maxCreatedAt) and appends them.
  *

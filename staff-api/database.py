@@ -63,7 +63,7 @@ from typing import Generator
 # ─── 2 ENGINE SETUP ────────────────────────────────────────────────────────────
 # Import PostgreSQL runtime database configuration
 try:
-    from backend.db_config import get_database_url
+    from db_config import get_database_url
 except ImportError:
     from db_config import get_database_url
 
@@ -683,7 +683,7 @@ def _ensure_company_multitenancy_if_needed():
 def _seed_document_templates_for_existing_companies_if_needed():
     """Backfill company-scoped document templates for every company in the database."""
     try:
-        from backend.company_scaffold import seed_document_templates_for_all_companies
+        from company_scaffold import seed_document_templates_for_all_companies
     except ModuleNotFoundError:
         from company_scaffold import seed_document_templates_for_all_companies  # type: ignore
 
@@ -713,7 +713,7 @@ def _ensure_userrole_enum_values_if_needed():
 def _ensure_permissiontype_enum_values_if_needed():
     """Add any missing SQLAlchemy storage labels to PostgreSQL."""
     try:
-        from backend.models import UserPermission
+        from models import UserPermission
     except ModuleNotFoundError:
         from models import UserPermission  # type: ignore
 
@@ -2041,7 +2041,7 @@ def _ensure_app_settings_stripe_columns_if_needed() -> None:
 def _backfill_03200_past_appointments_if_needed():
     """Ensure company 03200's historical unpaid appointments are marked as paid with sale transactions."""
     try:
-        from backend.migrations.backfill_03200_appointments import run_migration
+        from migrations.backfill_03200_appointments import run_migration
     except ModuleNotFoundError:
         from migrations.backfill_03200_appointments import run_migration  # type: ignore
 
@@ -2056,7 +2056,7 @@ def _backfill_03200_past_appointments_if_needed():
 def create_db_and_tables():
     """Run safe migrations to bring schema to current version."""
     try:
-        import backend.models  # noqa: F401
+        import models  # noqa: F401
     except ModuleNotFoundError:
         import models  # type: ignore  # noqa: F401
 

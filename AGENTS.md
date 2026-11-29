@@ -8,8 +8,8 @@ Use the closest AGENTS.md file in the directory tree for area-specific guidance.
 ## Update Coverage
 When making updates, evaluate impact across all application surfaces in this repository.
 
-1. Check backend/ for API, database, schema, auth, and business logic changes.
-2. Check frontend/src/ for manager UI, shared components, and service-layer changes.
+1. Check staff-api/ for API, database, schema, auth, and business logic changes.
+2. Check staff-portal/src/ for manager UI, shared components, and service-layer changes.
 3. Check client-portal/src/ for any portal UI or workflow impact.
 4. Check client-api/ for any client-facing API contract or behavior impact.
 
@@ -19,14 +19,14 @@ If a change affects a shared workflow, data contract, or user-visible behavior, 
 For any task, start with the smallest relevant area instead of scanning the whole repo, but keep the full cross-app impact in mind.
 
 1. If the active file already matches the task, start there.
-2. For UI, page, modal, dropdown, layout, badge, template, or Vite issues, look in frontend/ first.
-3. For API, database, model, router, migration, auth, or seeding issues, look in backend/ first.
+2. For UI, page, modal, dropdown, layout, badge, template, or Vite issues, look in staff-portal/ first.
+3. For API, database, model, router, migration, auth, or seeding issues, look in staff-api/ first.
 4. After identifying the primary area, evaluate whether matching changes are needed in client-portal/.
 5. After identifying the primary area, evaluate whether matching changes are needed in client-api/.
 
 ## Area Routing
-- frontend/: defer to frontend/AGENTS.md
-- backend/: defer to backend/AGENTS.md
+- staff-portal/: defer to staff-portal/AGENTS.md
+- staff-api/: defer to staff-api/AGENTS.md
 - client-portal/: defer to client-portal/AGENTS.md
 - client-api/: defer to client-api/AGENTS.md
 
@@ -34,8 +34,8 @@ For any task, start with the smallest relevant area instead of scanning the whol
 Do not read these areas unless the task explicitly requires them.
 
 - node_modules/
-- backend/uploads/
-- ssl/
+- staff-api/uploads/
+- config/ssl/
 - .git/
 - generated build output or cache files
 
@@ -46,7 +46,7 @@ Do not read these areas unless the task explicitly requires them.
 
 ## Validation
 - For frontend changes, prefer npm run build from the repo root.
-- For backend-only changes, validate the smallest affected surface first.
+- For staff-api-only changes, validate the smallest affected surface first.
 
 ## Escalation
 If the task is ambiguous about which app area it belongs to, inspect only the active file and one adjacent dependency first, then expand outward.
@@ -64,7 +64,7 @@ The BusinessManager application is deployed on AWS EC2 with the following archit
 
 **Nginx Reverse Proxy:**
 - Listens on port 80 for `api.vadpivi.com`
-- Routes requests to backend APIs via upstream proxy blocks
+- Routes requests to staff-api APIs via upstream proxy blocks
 - Includes CORS headers, request timeouts, and forwarded IP tracking
 - Does NOT serve static files (frontend deployed separately via CDN)
 
@@ -73,7 +73,7 @@ The BusinessManager application is deployed on AWS EC2 with the following archit
 ### Critical Infrastructure Decisions
 1. **Frontend & Backend Separation**: React frontend deployed at `https://app.vadpivi.com` via CloudFront CDN. EC2 only proxies API requests at `https://api.vadpivi.com`.
 2. **Continuous Operation**: Services run continuously with auto-restart, not on a schedule. The `businessmanager-app-start.timer` is disabled (kept in config as reference but must remain disabled).
-3. **No Static File Serving**: Nginx does NOT serve any static HTML/CSS/JS files. It only proxies `/api/v1/*` and `/api/client/*` to the backend services.
+3. **No Static File Serving**: Nginx does NOT serve any static HTML/CSS/JS files. It only proxies `/api/v1/*` and `/api/client/*` to the staff-api services.
 
 **Recent Fix (May 20, 2026):** 
 Instance was previously scheduled to stop/start daily at 10:10 AM via systemd timer, and Nginx was misconfigured to serve static files. Both issues have been resolved in `setup_server.sh`. See `/memories/repo/infrastructure-schedule-nginx-fix.md` for details.

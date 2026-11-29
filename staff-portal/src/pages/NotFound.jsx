@@ -24,7 +24,7 @@
 
 // ─── [1] IMPORTS ────────────────────────────────────────────────────────────
 import React from "react";
-import { ExclamationTriangleIcon } from "../icons";
+import { ExclamationTriangleIcon } from "../../../Shared/icons";
 
 const NotFound = () => {
   // ─── [2] STATE & REFS ───────────────────────────────────────────────────────

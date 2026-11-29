@@ -125,7 +125,7 @@ def seed_consulting_company(session: Session, company_id: str = COMPANY_ID) -> N
     global COMPANY_ID
     COMPANY_ID = str(company_id)
     now = datetime.utcnow().replace(microsecond=0)
-    from backend.models import (
+    from models import (
         AccountsPayable, AccountsReceivable, AssetUnit, Client, Company,
         Department, EmployeePaySchedule, Inventory, InventoryCost,
         PaySlip, ProcurementOrder, ProcurementOrderLine, ProductLocation,
@@ -767,7 +767,7 @@ if __name__ == "__main__":
     import os
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from backend.database import engine
+    from database import engine
     print(f"Seeding company {COMPANY_ID} with 1 year of appointments, sales, inventory POs, and payroll...")
     with Session(engine) as session:
         seed_consulting_company(session)

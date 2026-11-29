@@ -52,7 +52,7 @@ def _load_template_seed_rows(category_key: str = "general") -> list[dict]:
     """Load built-in templates from templates router and append scaffold and category extras."""
     standard_templates = []
     try:
-        from backend.routers.templates import _STANDARD_TEMPLATES  # type: ignore
+        from routers.templates import _STANDARD_TEMPLATES  # type: ignore
 
         standard_templates = list(_STANDARD_TEMPLATES)
     except Exception:

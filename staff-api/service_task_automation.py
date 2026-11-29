@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from sqlmodel import Session, select
 
-from .models import Schedule, Service, Task, User
+from models import Schedule, Service, Task, User
 
 
 _TIMINGS = {"before", "during", "after"}

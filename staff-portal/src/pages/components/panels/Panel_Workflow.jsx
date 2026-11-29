@@ -15,12 +15,12 @@
  */
 
 import React, { useState, useEffect, useCallback } from "react";
-import { CheckCircleIcon, ExclamationTriangleIcon, XMarkIcon } from "../../../icons";
+import { CheckCircleIcon, ExclamationTriangleIcon, XMarkIcon } from "../../../../../Shared/icons";
 import api from "../../../services/api";
 import { formatDateTime } from "../../../utils/dateFormatters";
 import Badge_Status from "../badges/Badge_Status";
 import Modal from "../modals/Modal";
-import { InputRadio, InputTextarea } from "../Inputs";
+import { InputRadio, InputTextarea } from "../../../../../Shared/components/Inputs";
 
 // ─ Main Component ────────────────────────────────────────────────────
 

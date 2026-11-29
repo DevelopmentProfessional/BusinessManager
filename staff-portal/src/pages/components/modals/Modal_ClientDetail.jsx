@@ -32,7 +32,7 @@
  */
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { XMarkIcon, CheckIcon, ShoppingBagIcon, ClockIcon, SparklesIcon, CheckCircleIcon, ShoppingCartIcon, ArrowTrendingUpIcon, FunnelIcon, TrashIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, ShoppingBagIcon, ClockIcon, SparklesIcon, CheckCircleIcon, ShoppingCartIcon, ArrowTrendingUpIcon, FunnelIcon, TrashIcon } from "../../../../../Shared/icons";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
@@ -40,7 +40,7 @@ import { showConfirm } from "../../../services/showConfirm";
 import { clientsAPI, servicesAPI, clientCartAPI, clientOrdersAPI } from "../../../services/api";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Filter_Menu from "../dropdowns/Filter_Menu";
-import { InputCheckbox, InputDate, InputNumber, InputText, InputTextarea } from "../Inputs";
+import { InputCheckbox, InputDate, InputNumber, InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
 import Modal_ClientCart from "./Modal_ClientCart";
 import Modal_TemplateUse from "./Modal_TemplateUse";
 import { formatDate, formatDateTime } from "../../../utils/dateFormatters";

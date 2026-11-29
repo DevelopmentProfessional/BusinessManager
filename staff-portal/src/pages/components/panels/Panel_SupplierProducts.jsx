@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Table from "../tables/Table";
-import { CheckIcon, PencilSquareIcon, PlusIcon, XMarkIcon } from "../../../icons";
+import { CheckIcon, PencilSquareIcon, PlusIcon, XMarkIcon } from "../../../../../Shared/icons";
 import { inventoryAPI, supplierProductsAPI } from "../../../services/api";
 import { showConfirm } from "../../../services/showConfirm";
 import Modal_Detail_Item from "../modals/Modal_ItemDetail";

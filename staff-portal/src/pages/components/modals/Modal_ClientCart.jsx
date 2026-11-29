@@ -11,14 +11,14 @@
  *   - Services: pick/change the desired appointment date & time
  */
 import React, { useState, useEffect } from "react";
-import { XMarkIcon, PlusIcon, MinusIcon, ShoppingCartIcon, CheckCircleIcon, ChevronDownIcon, ChevronUpIcon } from "../../../icons";
+import { XMarkIcon, PlusIcon, MinusIcon, ShoppingCartIcon, CheckCircleIcon, ChevronDownIcon, ChevronUpIcon } from "../../../../../Shared/icons";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import { useLocation, useNavigate } from "react-router-dom";
 import { clientCartAPI, clientOrdersAPI, inventoryFeaturesAPI } from "../../../services/api";
 import { LoadingSpinner } from "../feedback";
-import { InputDateTime } from "../Inputs";
+import { InputDateTime } from "../../../../../Shared/components/Inputs";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

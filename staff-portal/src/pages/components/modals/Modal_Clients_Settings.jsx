@@ -1,7 +1,7 @@
 // FILE: Modal_Clients_Settings.jsx
 // Dedicated settings/controls modal for the Clients page
 import React from "react";
-import { TicketIcon, CheckCircleIcon } from "../../../icons";
+import { TicketIcon, CheckCircleIcon } from "../../../../../Shared/icons";
 import PageControlsModal from "./Page_ControlsModal";
 import { Accordion } from "../accordions";
 import Button_Toolbar from "../buttons/Button_Toolbar";

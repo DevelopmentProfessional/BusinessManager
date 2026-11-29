@@ -2,6 +2,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchJson, getUserFacingError } from "../services/errors";
+import Field_Floating from "../../../Shared/components/fields/Field_Floating";
+import InputText from "../../../Shared/components/Inputs/InputText";
+import Button_App from "../../../Shared/components/buttons/Button_App";
 
 const normalizeApiBase = (value) => {
   const raw = (value || "/api/v1").trim();
@@ -49,17 +52,17 @@ export default function Login() {
   };
 
   return (
-    <div style={s.page}>
-      <div style={s.card}>
-        <h1 style={s.title}>Company Creation Portal</h1>
-        <p style={s.sub}>Sign in to manage company registrations.</p>
+    <div className="cc-login-page">
+      <div className="cc-login-card">
+        <h1 className="cc-login-title">Company Manager</h1>
+        <p className="cc-login-subtitle">Sign in to manage companies and registrations.</p>
 
         {error && (
-          <div style={s.error}>
+          <div className="cc-login-error">
             {error}
-            {errorInfo?.requestId && <div style={{ marginTop: 4, color: "#64748b", fontSize: "0.75rem" }}>Reference: {errorInfo.requestId}</div>}
+            {errorInfo?.requestId && <div className="cc-login-reference">Reference: {errorInfo.requestId}</div>}
             {errorInfo?.solutionUrl && (
-              <a href={errorInfo.solutionUrl} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 4, color: "#4f46e5" }}>
+              <a href={errorInfo.solutionUrl} target="_blank" rel="noreferrer" className="cc-login-help">
                 Get help
               </a>
             )}
@@ -67,72 +70,25 @@ export default function Login() {
         )}
 
         <form onSubmit={submit}>
-          <div style={s.field}>
-            <label style={s.label}>Username</label>
-            <input style={s.input} name="username" value={form.username} onChange={set} required autoComplete="username" disabled={loading} />
+          <div className="cc-login-field">
+            <Field_Floating id="company-manager-username" label="Username" className="cc-login-floating">
+              <InputText name="username" value={form.username} onChange={set} required autoComplete="username" disabled={loading} className="cc-login-input" />
+            </Field_Floating>
           </div>
-          <div style={s.field}>
-            <label style={s.label}>Password</label>
-            <input style={s.input} type="password" name="password" value={form.password} onChange={set} required autoComplete="current-password" disabled={loading} />
+          <div className="cc-login-field">
+            <Field_Floating id="company-manager-password" label="Password" className="cc-login-floating">
+              <InputText type="password" name="password" value={form.password} onChange={set} required autoComplete="current-password" disabled={loading} className="cc-login-input" />
+            </Field_Floating>
           </div>
-          <button style={{ ...s.btn, opacity: loading ? 0.6 : 1 }} type="submit" disabled={loading}>
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
+          <Button_App
+            type="submit"
+            label={loading ? "Signing in..." : "Sign In"}
+            showLabel
+            className="cc-login-submit"
+            disabled={loading}
+          />
         </form>
       </div>
     </div>
   );
 }
-
-const s = {
-  page: {
-    minHeight: "100vh",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    background: "#0f172a",
-    padding: "1rem",
-  },
-  card: {
-    background: "#fff",
-    borderRadius: "0.75rem",
-    padding: "2.5rem",
-    width: "100%",
-    maxWidth: 400,
-    boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
-  },
-  title: { fontSize: "1.4rem", fontWeight: 700, color: "#0f172a", marginBottom: "0.25rem" },
-  sub: { color: "#64748b", fontSize: "0.875rem", marginBottom: "1.75rem" },
-  field: { marginBottom: "1rem" },
-  label: { display: "block", fontWeight: 600, fontSize: "0.85rem", color: "#1e293b", marginBottom: "0.3rem" },
-  input: {
-    width: "100%",
-    padding: "0.65rem 0.75rem",
-    border: "1px solid #cbd5e1",
-    borderRadius: "0.375rem",
-    fontSize: "0.9rem",
-    fontFamily: "inherit",
-    boxSizing: "border-box",
-  },
-  btn: {
-    width: "100%",
-    padding: "0.75rem",
-    background: "#4f46e5",
-    color: "#fff",
-    border: "none",
-    borderRadius: "0.375rem",
-    fontWeight: 700,
-    fontSize: "1rem",
-    cursor: "pointer",
-    marginTop: "0.5rem",
-  },
-  error: {
-    background: "#fee2e2",
-    border: "1px solid #fca5a5",
-    color: "#dc2626",
-    padding: "0.75rem 1rem",
-    borderRadius: "0.375rem",
-    fontSize: "0.875rem",
-    marginBottom: "1rem",
-  },
-};

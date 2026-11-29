@@ -33,8 +33,8 @@
 // ─── [1] IMPORTS ────────────────────────────────────────────────────────────
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { EyeIcon, EyeSlashIcon } from "../icons";
-import { InputCheckbox } from "./components/Inputs";
+import { EyeIcon, EyeSlashIcon } from "../../../Shared/icons";
+import { InputCheckbox } from "../../../Shared/components/Inputs";
 import useStore from "../services/useStore";
 import api from "../services/api";
 import { getUserFacingApiError } from "../services/api";

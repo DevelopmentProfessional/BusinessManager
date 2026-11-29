@@ -23,12 +23,12 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { InputText, InputTextarea } from "../Inputs";
+import { InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import { XMarkIcon, PlusIcon } from "../../../icons";
+import { XMarkIcon, PlusIcon } from "../../../../../Shared/icons";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import Field_Floating from "../fields/Field_Floating";
+import Field_Floating from "../../../../../Shared/components/fields/Field_Floating";
 import SettingsMasterDetail, { SettingsMasterDetailTable } from "../layout/Settings_MasterDetail";
 
 const NEW_ROLE_ID = "new";

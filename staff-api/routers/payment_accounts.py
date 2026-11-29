@@ -5,8 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         CompanyPaymentAccount,
         CompanyPaymentAccountCreate,
         CompanyPaymentAccountRead,
@@ -19,8 +19,8 @@ try:
         User,
         UserRole,
     )
-    from backend.payment_security import encrypt_details, masked_last4, reject_prohibited_card_data
-    from backend.routers.auth import get_current_user, get_user_permissions_list
+    from payment_security import encrypt_details, masked_last4, reject_prohibited_card_data
+    from routers.auth import get_current_user, get_user_permissions_list
 except ModuleNotFoundError:
     from database import get_session
     from models import (

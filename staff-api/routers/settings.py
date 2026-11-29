@@ -27,12 +27,12 @@ from pydantic import BaseModel
 import stripe
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         AppSettings, AppSettingsCreate, AppSettingsUpdate, AppSettingsRead, Company, UserRole
     )
-    from backend.routers.auth import get_current_user, require_page_permission
-    from backend.seed_data import seed_demo_data
+    from routers.auth import get_current_user, require_page_permission
+    from seed_data import seed_demo_data
 except ModuleNotFoundError:
     from database import get_session
     from models import (
@@ -587,7 +587,7 @@ from sqlmodel import func
 from datetime import timedelta
 
 try:
-    from backend.models import (
+    from models import (
         ScheduleSettings, ScheduleSettingsRead,
         PendingOrder, PendingOrderRead,
         User

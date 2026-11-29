@@ -10,12 +10,12 @@ from datetime import datetime, timedelta
 import json
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         WorkflowTemplate, DocumentWorkflowInstance, WorkflowApprovalStep,
         Document, User, AuditLog
     )
-    from backend.routers.auth import get_current_user
+    from routers.auth import get_current_user
 except ImportError:
     from database import get_session
     from models import (

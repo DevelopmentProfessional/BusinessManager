@@ -1,9 +1,9 @@
 import React from "react";
-import { InputText } from "../Inputs";
+import { InputText } from "../../../../../Shared/components/Inputs";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
-import { CheckIcon, XMarkIcon } from "../../../icons";
+import { CheckIcon, XMarkIcon } from "../../../../../Shared/icons";
 
 export default function Modal_Reports_SaveFilter({
   isOpen,

@@ -10,7 +10,7 @@ export default defineConfig(({ command }) => {
   const buildTimestamp = new Date().toISOString();
 
   // Use custom cert (includes LAN IP SAN) so other devices on the network can connect
-  const sslDir = path.resolve(__dirname, "../ssl");
+  const sslDir = path.resolve(__dirname, "../config/ssl");
   const sslKey = path.join(sslDir, "key.pem");
   const sslCert = path.join(sslDir, "cert.pem");
   const hasCustomCert = fs.existsSync(sslKey) && fs.existsSync(sslCert);
@@ -39,7 +39,7 @@ export default defineConfig(({ command }) => {
       // Allow override via env var VITE_PORT; default to 5173
       port: Number(process.env.VITE_PORT || 5173),
       host: true,
-      // Proxy API calls to the backend to avoid mixed content and CORS (development only)
+      // Proxy API calls to the staff-api to avoid mixed content and CORS (development only)
       // Backend runs on HTTP internally, Vite handles proxying for the browser
       proxy: {
         "/api": {

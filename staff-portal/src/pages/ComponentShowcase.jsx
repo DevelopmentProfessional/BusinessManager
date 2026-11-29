@@ -28,7 +28,7 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
   InboxIcon,
-} from "../icons";
+} from "../../../Shared/icons";
 
 // ─── DIRECT COMPONENT REFERENCES (Original .jsx files) ─────────────────────────
 // Buttons
@@ -37,7 +37,8 @@ import Button_Icon from "./components/buttons/Button_Icon";
 import Button_AddMobile from "./components/buttons/Button_AddMobile";
 import Button_InsuranceDocument from "./components/buttons/Button_InsuranceDocument";
 import Button_Toolbar from "./components/buttons/Button_Toolbar";
-import { InputText, InputNumber, InputDate, InputTextarea, InputButton, InputDropup, InputCheckbox, InputRadio, InputFile, InputColor } from "./components/Inputs";
+import { InputText, InputNumber, InputDate, InputTextarea, InputButton, InputCheckbox, InputRadio, InputFile, InputColor } from "../../../Shared/components/Inputs";
+import InputDropup from "./components/Inputs/InputDropup";
 
 // Badges
 import Badge from "./components/badges/Badge";

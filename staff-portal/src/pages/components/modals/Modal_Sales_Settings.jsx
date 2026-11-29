@@ -5,7 +5,7 @@ import PageControlsModal from "./Page_ControlsModal";
 import { Accordion } from "../accordions";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import { TagIcon } from "../../../icons";
+import { TagIcon } from "../../../../../Shared/icons";
 
 export default function Modal_Sales_Settings({
   isOpen,

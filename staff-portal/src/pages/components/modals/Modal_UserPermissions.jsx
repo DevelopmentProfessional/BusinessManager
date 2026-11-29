@@ -28,7 +28,7 @@ import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Table from "../tables/Table";
-import { XMarkIcon, CheckCircleIcon, XCircleIcon, TrashIcon } from "../../../icons";
+import { XMarkIcon, CheckCircleIcon, XCircleIcon, TrashIcon } from "../../../../../Shared/icons";
 
 const PERMISSION_DESCRIPTIONS = {
   read: "View records and details on this page.",

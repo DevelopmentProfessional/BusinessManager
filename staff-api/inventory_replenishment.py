@@ -11,7 +11,7 @@ from sqlalchemy import func, text
 from sqlmodel import Session, select
 
 try:
-    from backend.models import (
+    from models import (
         AppSettings,
         Inventory,
         InventoryCostConsumption,

@@ -1,6 +1,6 @@
 import pytest
 
-from backend.models import Supplier, SupplierRead
+from models import Supplier, SupplierRead
 
 
 @pytest.mark.parametrize("is_hidden", [False, True])

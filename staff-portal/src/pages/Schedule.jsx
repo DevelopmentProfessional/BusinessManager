@@ -69,7 +69,7 @@ import useFetchOnce from "../services/useFetchOnce";
 import usePagePermission from "../services/usePagePermission";
 import useCalendarView from "../services/useCalendarView";
 import { scheduleAPI, settingsAPI, isudAPI, clientsAPI, clientCartAPI, servicesAPI, employeesAPI, leaveRequestsAPI } from "../services/api";
-import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, FunnelIcon, Cog6ToothIcon, ClockIcon, CheckIcon } from "../icons";
+import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, FunnelIcon, Cog6ToothIcon, ClockIcon, CheckIcon } from "../../../Shared/icons";
 import Button_Toolbar from "./components/buttons/Button_Toolbar";
 import Button_AppRefresh from "./components/buttons/Button_AppRefresh";
 import Modal_Schedule_Appointment from "./components/modals/Modal_Schedule_Appointment";

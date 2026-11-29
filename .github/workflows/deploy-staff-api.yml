@@ -1,4 +1,4 @@
-name: Deploy Backend
+name: Deploy Staff API
 
 on:
   push:
@@ -6,18 +6,19 @@ on:
       - main
       - Document-Management
     paths:
-      - "backend/**"
+      - "staff-api/**"
+      - "company-api/**"
       - "client-api/**"
       - "Dockerfile"
       - ".dockerignore"
       - "appspec.yml"
-      - "scripts/**"
+      - "Shared/scripts/**"
       - "setup_server.sh"
-      - ".github/workflows/deploy-backend.yml"
+      - ".github/workflows/deploy-staff-api.yml"
   workflow_dispatch:
 
 concurrency:
-  group: deploy-backend-${{ github.ref }}
+  group: deploy-staff-api-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -29,7 +30,7 @@ env:
   CODEDEPLOY_GROUP_NAME: BusinessManagerDG
 
 jobs:
-  deploy-backend:
+  deploy-staff-api:
     runs-on: ubuntu-latest
 
     steps:
@@ -48,10 +49,10 @@ jobs:
           zip -r deploy.zip . \
             -x '*.git*' \
             -x '*/node_modules/*' \
-            -x 'frontend/dist/*' \
+            -x 'staff-portal/dist/*' \
             -x 'client-portal/dist/*' \
-            -x 'CompanyCreation/dist/*' \
-            -x 'backend/uploads/*' \
+            -x 'company-portal/dist/*' \
+            -x 'staff-api/uploads/*' \
             -x '*.pyc' \
             -x '*/__pycache__/*'
           aws s3 cp deploy.zip s3://${{ env.DEPLOY_BUCKET }}/${{ env.DEPLOY_KEY }}

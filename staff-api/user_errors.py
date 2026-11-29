@@ -10,7 +10,7 @@ from uuid import UUID
 from sqlmodel import Session, select
 
 try:
-    from backend.models import UserError
+    from models import UserError
 except ModuleNotFoundError:
     from models import UserError
 

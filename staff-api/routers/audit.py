@@ -9,9 +9,9 @@ from uuid import UUID
 from datetime import datetime, timedelta
 
 try:
-    from backend.database import get_session
-    from backend.models import AuditLog, User
-    from backend.routers.auth import get_current_user
+    from database import get_session
+    from models import AuditLog, User
+    from routers.auth import get_current_user
 except ImportError:
     from database import get_session
     from models import AuditLog, User

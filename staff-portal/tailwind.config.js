@@ -10,6 +10,9 @@ export default {
       colors: {
         // Primary color using CSS variables for dynamic theming
         primary: {
+          DEFAULT: 'rgb(var(--color-primary-600))',
+          hover: 'rgb(var(--color-primary-700))',
+          light: 'rgb(var(--color-primary-50))',
           50: 'rgb(var(--color-primary-50) / <alpha-value>)',
           100: 'rgb(var(--color-primary-100) / <alpha-value>)',
           200: 'rgb(var(--color-primary-200) / <alpha-value>)',
@@ -24,6 +27,9 @@ export default {
         },
         // Secondary color (emerald/green tones by default)
         secondary: {
+          DEFAULT: 'rgb(var(--color-secondary-600))',
+          hover: 'rgb(var(--color-secondary-700))',
+          light: 'rgb(var(--color-secondary-50))',
           50: 'rgb(var(--color-secondary-50) / <alpha-value>)',
           100: 'rgb(var(--color-secondary-100) / <alpha-value>)',
           200: 'rgb(var(--color-secondary-200) / <alpha-value>)',
@@ -38,6 +44,9 @@ export default {
         },
         // Accent color (purple tones by default)
         accent: {
+          DEFAULT: 'rgb(var(--color-accent-600))',
+          hover: 'rgb(var(--color-accent-700))',
+          light: 'rgb(var(--color-accent-50))',
           50: 'rgb(var(--color-accent-50) / <alpha-value>)',
           100: 'rgb(var(--color-accent-100) / <alpha-value>)',
           200: 'rgb(var(--color-accent-200) / <alpha-value>)',
@@ -49,6 +58,21 @@ export default {
           800: 'rgb(var(--color-accent-800) / <alpha-value>)',
           900: 'rgb(var(--color-accent-900) / <alpha-value>)',
           950: 'rgb(var(--color-accent-950) / <alpha-value>)',
+        },
+        success: {
+          DEFAULT: 'rgb(var(--color-secondary-500))',
+          hover: 'rgb(var(--color-secondary-600))',
+          light: 'rgb(var(--color-secondary-50))',
+        },
+        warning: {
+          DEFAULT: '#F59E0B',
+          hover: '#D97706',
+          light: '#FFFBEB',
+        },
+        danger: {
+          DEFAULT: '#EF4444',
+          hover: '#DC2626',
+          light: '#FEF2F2',
         },
       },
     },

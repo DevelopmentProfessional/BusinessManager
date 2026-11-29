@@ -5,8 +5,8 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from backend.models import PermissionType, User, UserPermission, UserPermissionCreate
-from backend.routers import auth
+from models import PermissionType, User, UserPermission, UserPermissionCreate
+from routers import auth
 
 
 class _Result:
@@ -103,7 +103,7 @@ def test_create_permission_regrants_existing_denied_permission():
 
 
 def test_isud_permission_resolution_cross_workflow():
-    from backend.routers.isud import _resolve_permission_pages
+    from routers.isud import _resolve_permission_pages
 
     # Services read resolves to services, sales, schedule
     read_services = _resolve_permission_pages("services", "read")
@@ -152,7 +152,7 @@ def test_page_permission_write_self_only_is_schedule_scoped(monkeypatch):
 
 
 def test_inventory_bulk_import_accepts_write_all(monkeypatch):
-    from backend.routers.products import _ensure_inventory_write_permission
+    from routers.products import _ensure_inventory_write_permission
 
     user = SimpleNamespace(id=uuid4(), role=auth.UserRole.MANAGER, role_id=None)
     monkeypatch.setattr(auth, "get_user_permissions_list", lambda _user, _session: ["inventory:write_all"])
@@ -161,7 +161,7 @@ def test_inventory_bulk_import_accepts_write_all(monkeypatch):
 
 
 def test_inventory_categories_allow_supplier_workflow_permissions(monkeypatch):
-    from backend.routers.inventory_categories import _require_category_permission, list_inventory_categories
+    from routers.inventory_categories import _require_category_permission, list_inventory_categories
 
     company_id = "company-a"
     user = SimpleNamespace(id=uuid4(), role=auth.UserRole.MANAGER, role_id=None, company_id=company_id)
@@ -175,7 +175,7 @@ def test_inventory_categories_allow_supplier_workflow_permissions(monkeypatch):
 
 
 def test_asset_availability_can_be_read_with_schedule_permission(monkeypatch):
-    from backend.routers.assets import _require_asset_read
+    from routers.assets import _require_asset_read
 
     user = SimpleNamespace(id=uuid4(), role=auth.UserRole.MANAGER, role_id=None)
     session = _EmptyPermissionSession()
@@ -188,9 +188,9 @@ def test_asset_availability_can_be_read_with_schedule_permission(monkeypatch):
 
 
 def test_custom_write_apis_require_page_permissions():
-    from backend.routers.discount_rules import create_discount_rule
-    from backend.routers.features import create_feature
-    from backend.routers.templates import create_template
+    from routers.discount_rules import create_discount_rule
+    from routers.features import create_feature
+    from routers.templates import create_template
 
     user = SimpleNamespace(id=uuid4(), role=auth.UserRole.MANAGER, role_id=None)
     session = _EmptyPermissionSession()
@@ -209,7 +209,7 @@ def test_custom_write_apis_require_page_permissions():
 
 
 def test_client_cart_endpoints_require_sales_permissions():
-    from backend.routers.client_cart import clear_client_cart, get_client_cart, remove_cart_item, upsert_cart_item
+    from routers.client_cart import clear_client_cart, get_client_cart, remove_cart_item, upsert_cart_item
 
     user = SimpleNamespace(id=uuid4(), role=auth.UserRole.MANAGER, role_id=None, company_id="company-a")
     session = _EmptyPermissionSession()
@@ -229,7 +229,7 @@ def test_client_cart_endpoints_require_sales_permissions():
 
 
 def test_client_cart_read_allows_sales_read_permission(monkeypatch):
-    from backend.routers.client_cart import get_client_cart
+    from routers.client_cart import get_client_cart
 
     user = SimpleNamespace(id=uuid4(), role=auth.UserRole.MANAGER, role_id=None, company_id="company-a")
     session = _EmptyPermissionSession()
@@ -239,7 +239,7 @@ def test_client_cart_read_allows_sales_read_permission(monkeypatch):
 
 
 def test_standard_templates_cannot_be_updated_even_with_write_permission(monkeypatch):
-    from backend.routers import templates
+    from routers import templates
 
     standard_template = SimpleNamespace(is_standard=True)
     session = _EmptyPermissionSession()

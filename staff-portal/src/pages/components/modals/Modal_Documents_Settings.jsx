@@ -1,7 +1,7 @@
 // FILE: Modal_Documents_Settings.jsx
 // Dedicated settings/controls modal for the Documents page
 import React from "react";
-import { TagIcon, CheckCircleIcon } from "../../../icons";
+import { TagIcon, CheckCircleIcon } from "../../../../../Shared/icons";
 import PageControlsModal from "./Page_ControlsModal";
 import { Accordion } from "../accordions";
 import Button_Toolbar from "../buttons/Button_Toolbar";

@@ -1,5 +1,5 @@
 import React from "react";
-import { UserIcon } from "../../../icons";
+import { UserIcon } from "../../../../../Shared/icons";
 import { Accordion } from "../accordions";
 
 export default function Panel_Profile_Information({

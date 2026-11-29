@@ -42,7 +42,6 @@
 
 // ─── 1 IMPORTS & MODULE-LEVEL CONSTANTS ──────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
 import {
   ChartBarIcon,
@@ -68,7 +67,7 @@ import {
   ListBulletIcon,
   EyeIcon,
   EyeSlashIcon,
-} from "../icons";
+} from "../../../Shared/icons";
 
 import useStore from "../services/useStore";
 import { reportsAPI, employeesAPI, servicesAPI, payrollAPI } from "../services/api";
@@ -79,7 +78,7 @@ import Button_Toolbar from "./components/buttons/Button_Toolbar";
 import Button_AppRefresh from "./components/buttons/Button_AppRefresh";
 import Report_SelectorDropup from "./components/dropdowns/Report_SelectorDropup";
 import Dropdown_Custom from "./components/dropdowns/Dropdown_Custom";
-import { InputDate } from "./components/Inputs";
+import { InputDate } from "../../../Shared/components/Inputs";
 import useViewMode from "../services/useViewMode";
 import Modal_ForecastCalculator from "./components/modals/Modal_ForecastCalculator";
 import Modal_Reports_SaveFilter from "./components/modals/Modal_Reports_SaveFilter";
@@ -453,7 +452,6 @@ export default function Reports() {
   const eventTypeRef = useRef(null);
   const savedFiltersRef = useRef(null);
   const footerRef = useRef(null);
-  const [footerHeight, setFooterHeight] = useState(0);
   const [isMobile, setIsMobile] = useState(() => getMobileEnvironment().isMobileViewport);
   const { settings: reportsTableSettings, savePageSettings } = usePageTableSettings("reports");
   const [pendingReportsSettings, setPendingReportsSettings] = useState(reportsTableSettings);
@@ -495,19 +493,6 @@ export default function Reports() {
 
   const selectedReport = useMemo(() => accessibleReports.find((r) => r.id === selectedReportId) || null, [accessibleReports, selectedReportId]);
   const activeReportId = selectedReport?.id;
-
-  useEffect(() => {
-    if (!footerRef.current) return;
-    const update = () => {
-      if (footerRef.current) {
-        setFooterHeight(footerRef.current.offsetHeight || 0);
-      }
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(footerRef.current);
-    return () => ro.disconnect();
-  }, [selectedReport, showReportControls]);
 
   // ─── 5 REPORT SELECTION HANDLER ──────────────────────────────────────────
   const handleReportSelect = (reportId) => {
@@ -1197,7 +1182,7 @@ export default function Reports() {
         </div>
       )}
 
-      <div className={`flex-grow-1 reports-page__chart-area ${fullScreenMode ? "overflow-hidden p-1 d-flex flex-column" : "overflow-auto p-1"}`} style={{ minHeight: 0, scrollbarWidth: "none", msOverflowStyle: "none" }}>
+      <div className={`flex-grow-1 reports-page__chart-area ${fullScreenMode ? "overflow-hidden p-1 d-flex flex-column" : "overflow-auto p-1 d-flex flex-column"}`} style={{ minHeight: 0, scrollbarWidth: "none", msOverflowStyle: "none" }}>
         {error && <div className="bg-red-50 border border-red-200 mb-3 px-1 py-0 rounded text-red-700">{error}</div>}
 
         {!selectedReport ? (
@@ -1375,9 +1360,9 @@ export default function Reports() {
             ) : (
               <div
                 id="report-export-section"
-                className={fullScreenMode ? "flex-grow-1 min-h-0 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-0 d-flex flex-column" : "h-[60vh] min-h-[320px] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-1"}
+                className={fullScreenMode ? "flex-grow-1 min-h-0 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-0 d-flex flex-column" : "h-[60vh] min-h-[320px] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg mt-auto p-1 d-flex flex-column"}
               >
-                <div className={fullScreenMode ? "flex-grow-1 min-h-0 h-100 position-relative" : "h-100 position-relative"} style={{ minHeight: fullScreenMode ? 0 : "280px" }}>
+                <div className="flex-grow-1 min-h-0 position-relative" style={{ minHeight: fullScreenMode ? 0 : "280px" }}>
                   <div className="end-0 position-absolute top-0" style={{ zIndex: 12 }}>
                     <button
                       type="button"
@@ -1396,45 +1381,33 @@ export default function Reports() {
                   </div>
                   <Chart_Report data={reportData} type={reportFilters.chartType} title={selectedReport.title} loading={loading} filled />
                 </div>
+                <div className="align-items-center border-top d-flex flex-shrink-0 gap-2 justify-content-center py-1 reports-nav-card-footer">
+                  <Button_Toolbar icon={ChevronLeftIcon} label="" compact onClick={() => handleNavigatePeriod(-1)} className="btn-outline-secondary rounded-circle" title="Previous period" />
+
+                  <div
+                    className="align-items-center d-flex flex-column px-1 text-center"
+                    style={{ minWidth: 0, cursor: currentPeriodOffset !== 0 ? "pointer" : "default" }}
+                    onClick={currentPeriodOffset !== 0 ? handleResetPeriod : undefined}
+                    title={currentPeriodOffset !== 0 ? "Click to reset to current period" : undefined}
+                  >
+                    <span className="fw-semibold text-nowrap text-xs">{currentPeriodOffset === 0 ? "Current Period" : `${Math.abs(currentPeriodOffset)} period${Math.abs(currentPeriodOffset) > 1 ? "s" : ""} prior`}</span>
+                    {activeStartDate && activeEndDate && (
+                      <span className="text-muted text-nowrap text-xxs">
+                        {activeStartDate} – {activeEndDate}
+                      </span>
+                    )}
+                  </div>
+
+                  <Button_Toolbar icon={ChevronRightIcon} label="" compact onClick={() => handleNavigatePeriod(1)} disabled={currentPeriodOffset >= 0} className="btn-outline-secondary rounded-circle" title="Next period" />
+
+                  {!isEmployeeActivityReport && reportData?.labels?.length > 0 && (
+                    <Button_Toolbar icon={ChevronUpDownIcon} label={showDataTable ? "Hide" : "Table"} onClick={() => setShowDataTable((v) => !v)} className={showDataTable ? "btn-primary" : "btn-outline-secondary"} title={showDataTable ? "Hide data table" : "Show data table"} />
+                  )}
+                </div>
               </div>
             )}
 
             {/* ── DATA TABLE TOGGLE + NAVIGATION ── */}
-            {!fullScreenMode && !reportMenuOpen && !savedFiltersMenuOpen && !eventTypeMenuOpen && !navMenuOpen && typeof document !== "undefined" && createPortal(
-              <div
-                className="align-items-center d-flex gap-2 justify-content-center reports-nav-floating"
-                style={{
-                  position: "fixed",
-                  bottom: `${(footerHeight || 56) + 10}px`,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  zIndex: 1000,
-                }}
-              >
-                <Button_Toolbar icon={ChevronLeftIcon} label="" compact onClick={() => handleNavigatePeriod(-1)} className="btn-outline-secondary rounded-circle" title="Previous period" />
-
-                <div
-                  className="align-items-center d-flex flex-column px-1 text-center"
-                  style={{ minWidth: 0, cursor: currentPeriodOffset !== 0 ? "pointer" : "default" }}
-                  onClick={currentPeriodOffset !== 0 ? handleResetPeriod : undefined}
-                  title={currentPeriodOffset !== 0 ? "Click to reset to current period" : undefined}
-                >
-                  <span className="fw-semibold text-nowrap text-xs">{currentPeriodOffset === 0 ? "Current Period" : `${Math.abs(currentPeriodOffset)} period${Math.abs(currentPeriodOffset) > 1 ? "s" : ""} prior`}</span>
-                  {activeStartDate && activeEndDate && (
-                    <span className="text-muted text-nowrap text-xxs">
-                      {activeStartDate} – {activeEndDate}
-                    </span>
-                  )}
-                </div>
-
-                <Button_Toolbar icon={ChevronRightIcon} label="" compact onClick={() => handleNavigatePeriod(1)} disabled={currentPeriodOffset >= 0} className="btn-outline-secondary rounded-circle" title="Next period" />
-
-                {!isEmployeeActivityReport && reportData?.labels?.length > 0 && (
-                  <Button_Toolbar icon={ChevronUpDownIcon} label={showDataTable ? "Hide" : "Table"} onClick={() => setShowDataTable((v) => !v)} className={showDataTable ? "btn-primary" : "btn-outline-secondary"} title={showDataTable ? "Hide data table" : "Show data table"} />
-                )}
-              </div>,
-              document.body,
-            )}
             {!fullScreenMode && !isEmployeeActivityReport && showDataTable && reportData?.labels?.length > 0 && (
               <div className="border border-gray-200 dark:border-gray-700 mt-2 overflow-auto rounded-lg" style={{ maxHeight: "16rem" }}>
                 <table className="mb-0 table table-sm" style={getTextSizeStyle(reportsTableSettings.textSize)}>

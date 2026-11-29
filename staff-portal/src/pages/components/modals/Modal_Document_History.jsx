@@ -1,11 +1,11 @@
 // FILE: Modal_Document_History.jsx
 // Dedicated modal for viewing and replacing document version history
 import React from "react";
-import { InputFile, InputText } from "../Inputs";
+import { InputFile, InputText } from "../../../../../Shared/components/Inputs";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Table from "../tables/Table";
-import { ArrowDownTrayIcon, ArrowUpTrayIcon, XMarkIcon } from "../../../icons";
+import { ArrowDownTrayIcon, ArrowUpTrayIcon, XMarkIcon } from "../../../../../Shared/icons";
 import { formatDateTime } from "../../../utils/dateFormatters";
 import { documentsAPI } from "../../../services/api";
 

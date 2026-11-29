@@ -1,9 +1,9 @@
 import React, { useEffect, useId, useState } from "react";
-import { EnvelopeIcon, XMarkIcon } from "../../../icons";
+import { EnvelopeIcon, XMarkIcon } from "../../../../../Shared/icons";
 import { emailAPI } from "../../../services/api";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import { InputText, InputTextarea } from "../Inputs";
-import Field_Floating from "../fields/Field_Floating";
+import { InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
+import Field_Floating from "../../../../../Shared/components/fields/Field_Floating";
 
 const CONTACT_LABELS = {
   client: "Client",

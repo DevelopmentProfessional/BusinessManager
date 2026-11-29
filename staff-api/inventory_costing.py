@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlmodel import Session, select
 
 try:
-    from backend.models import Inventory, InventoryCost, InventoryCostConsumption, InventoryCostLayer
+    from models import Inventory, InventoryCost, InventoryCostConsumption, InventoryCostLayer
 except ModuleNotFoundError:
     from models import Inventory, InventoryCost, InventoryCostConsumption, InventoryCostLayer
 
@@ -232,7 +232,7 @@ def consume_inventory_fifo(
     session.add(inventory)
     if str(getattr(inventory, "type", "") or "").lower() in {"product", "resource", "item"}:
         try:
-            from backend.inventory_replenishment import maybe_generate_immediate_draft
+            from inventory_replenishment import maybe_generate_immediate_draft
         except ModuleNotFoundError:
             from inventory_replenishment import maybe_generate_immediate_draft
         maybe_generate_immediate_draft(session, inventory)

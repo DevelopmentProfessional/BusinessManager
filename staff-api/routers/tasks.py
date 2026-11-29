@@ -28,9 +28,9 @@ from sqlmodel import Session, select
 from typing import List, Literal, Optional
 from uuid import UUID
 from pydantic import BaseModel
-from backend.database import get_session
-from backend.models import Task, TaskCreate, TaskUpdate, TaskRead, TaskLink, TaskLinkRead, User
-from backend.routers.auth import get_current_user
+from database import get_session
+from models import Task, TaskCreate, TaskUpdate, TaskRead, TaskLink, TaskLinkRead, User
+from routers.auth import get_current_user
 
 # ─── 1 REQUEST MODELS ──────────────────────────────────────────────────────────
 

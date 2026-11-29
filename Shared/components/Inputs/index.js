@@ -5,7 +5,6 @@ export { default as InputDateTime } from "./InputDateTime";
 export { default as InputTime } from "./InputTime";
 export { default as InputTextarea } from "./InputTextarea";
 export { default as InputButton } from "./InputButton";
-export { default as InputDropup } from "./InputDropup";
 export { default as InputCheckbox } from "./InputCheckbox";
 export { default as InputRadio } from "./InputRadio";
 export { default as InputFile } from "./InputFile";

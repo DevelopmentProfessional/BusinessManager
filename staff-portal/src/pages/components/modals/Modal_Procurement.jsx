@@ -2,8 +2,8 @@
  * Supplier product and purchase-order management.
  */
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { InputNumber, InputTextarea, InputDate } from "../Inputs";
-import { PlusIcon, XMarkIcon, CheckIcon, DocumentPlusIcon, EyeIcon } from "../../../icons";
+import { InputNumber, InputTextarea, InputDate } from "../../../../../Shared/components/Inputs";
+import { PlusIcon, XMarkIcon, CheckIcon, DocumentPlusIcon, EyeIcon } from "../../../../../Shared/icons";
 import api, { inventoryAPI, inventoryCategoriesAPI, documentsAPI, purchaseOrdersAPI, supplierProductsAPI } from "../../../services/api";
 import { formatCurrency } from "../../../utils/formatters";
 import Modal from "./Modal";

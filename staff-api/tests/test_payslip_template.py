@@ -1,5 +1,5 @@
-from backend.company_scaffold import _load_template_seed_rows
-from backend.routers.settings import _logo_media_type
+from company_scaffold import _load_template_seed_rows
+from routers.settings import _logo_media_type
 
 
 def test_standard_payslip_template_is_seeded_with_required_branding_and_wage_fields():

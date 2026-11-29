@@ -6,15 +6,15 @@
  */
 import React, { useEffect, useState } from "react";
 import Modal from "./Modal";
-import { XMarkIcon, CheckIcon, PlusIcon, LinkIcon, DocumentTextIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, PlusIcon, LinkIcon, DocumentTextIcon } from "../../../../../Shared/icons";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import { documentsAPI } from "../../../services/api";
 import Modal_DocumentUpload from "./Modal_DocumentUpload";
 import Modal_Viewer_Document from "./Modal_DocumentView";
 import Button_InsuranceDocument from "../buttons/Button_InsuranceDocument";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
-import { InputText, InputTextarea } from "../Inputs";
-import Field_Floating from "../fields/Field_Floating";
+import { InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
+import Field_Floating from "../../../../../Shared/components/fields/Field_Floating";
 import { LoadingSpinner } from "../feedback";
 import SettingsMasterDetail, { SettingsMasterDetailTable } from "../layout/Settings_MasterDetail";
 

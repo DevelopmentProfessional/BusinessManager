@@ -4,8 +4,8 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from backend.models import UserRole
-from backend.routers import financial, isud
+from models import UserRole
+from routers import financial, isud
 
 
 class Result:

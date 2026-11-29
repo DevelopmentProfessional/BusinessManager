@@ -9,10 +9,10 @@ from typing import List, Optional
 from uuid import UUID
 
 try:
-    from backend.database import get_session
-    from backend.models import DocumentTag, DocumentTagLink, DocumentTagRead
-    from backend.routers.auth import get_current_user
-    from backend.utils.db_helpers import safe_commit, safe_commit_refresh
+    from database import get_session
+    from models import DocumentTag, DocumentTagLink, DocumentTagRead
+    from routers.auth import get_current_user
+    from utils.db_helpers import safe_commit, safe_commit_refresh
 except ImportError:
     from database import get_session
     from models import DocumentTag, DocumentTagLink, DocumentTagRead

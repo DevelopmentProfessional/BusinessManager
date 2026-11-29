@@ -2,7 +2,7 @@
 // Embedded wage history for Profile → Wage accordion (scrollable list + bottom filters).
 
 import React, { useMemo, useState } from "react";
-import { InputText } from "../Inputs";
+import { InputText } from "../../../../../Shared/components/Inputs";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import { EmptyState, LoadingSpinner } from "../feedback";
 

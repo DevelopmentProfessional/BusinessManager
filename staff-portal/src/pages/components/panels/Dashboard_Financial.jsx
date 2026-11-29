@@ -9,7 +9,7 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { CurrencyDollarIcon, ExclamationTriangleIcon, ArrowTrendingUpIcon, ArrowTrendingDownIcon } from "../../../icons";
+import { CurrencyDollarIcon, ExclamationTriangleIcon, ArrowTrendingUpIcon, ArrowTrendingDownIcon } from "../../../../../Shared/icons";
 import api from "../../../services/api";
 
 const Dashboard_Financial = () => {

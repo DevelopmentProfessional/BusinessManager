@@ -4,13 +4,13 @@ from uuid import uuid4
 
 import pytest
 
-from backend.inventory_costing import consume_inventory_fifo
-from backend.inventory_replenishment import (
+from inventory_costing import consume_inventory_fifo
+from inventory_replenishment import (
     estimate_daily_usage,
     generate_draft_purchase_orders,
     refresh_automatic_thresholds,
 )
-from backend.models import InventoryCostConsumption, InventoryCostLayer, ProcurementOrder, ProcurementOrderLine
+from models import InventoryCostConsumption, InventoryCostLayer, ProcurementOrder, ProcurementOrderLine
 
 
 class Result:

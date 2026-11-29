@@ -3,7 +3,7 @@ set -e
 cd /opt/businessmanager
 
 CLIENT_ENV_FILE="/opt/businessmanager/client-api/.env"
-BACKEND_ENV_FILE="/opt/businessmanager/backend/.env"
+BACKEND_ENV_FILE="/opt/businessmanager/staff-api/.env"
 
 if [ ! -f "$CLIENT_ENV_FILE" ]; then
 	echo "client-api .env missing. Creating it..."
@@ -32,8 +32,8 @@ EOF
 	echo "Created $CLIENT_ENV_FILE"
 fi
 
-echo "Installing backend dependencies..."
-/usr/bin/python3.11 -m pip install -r backend/requirements.txt
+echo "Installing staff-api dependencies..."
+/usr/bin/python3.11 -m pip install -r staff-api/requirements.txt
 
 echo "Installing client-api dependencies..."
 /usr/bin/python3.11 -m pip install -r client-api/requirements.txt

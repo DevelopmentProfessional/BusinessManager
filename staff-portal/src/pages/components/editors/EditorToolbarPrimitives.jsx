@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { InputColor } from "../Inputs";
+import { InputColor } from "../../../../../Shared/components/Inputs";
 
 export function EditorToolbarButton({ active, onClick, title, children, disabled, className = "" }) {
   return (

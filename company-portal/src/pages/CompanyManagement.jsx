@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchJson, getUserFacingError } from "../services/errors";
+import Field_Floating from "../../../Shared/components/fields/Field_Floating";
+import InputText from "../../../Shared/components/Inputs/InputText";
 
 const normalizeApiBase = (value) => {
   const raw = (value || "/api/v1").trim();
@@ -39,6 +41,14 @@ const getCategoryMeta = (val) => {
 function authHeaders() {
   const token = localStorage.getItem("cc_token");
   return token ? { Authorization: token } : {};
+}
+
+function FloatingField({ id, label, style, wrapperStyle, ...props }) {
+  return (
+    <Field_Floating id={id} label={label} className="cc-form-floating" style={wrapperStyle}>
+      <InputText className="cc-form-input" style={style} {...props} />
+    </Field_Floating>
+  );
 }
 
 export default function CompanyManagement() {
@@ -336,33 +346,35 @@ export default function CompanyManagement() {
         {createError && <div style={s.errorBox}>{createError}</div>}
         <div style={s.createGrid}>
           <div style={{ ...s.createFieldWrapper, gridColumn: "1 / -1" }}>
-            <label style={s.fieldLabel}>Business Category</label>
-            <select
-              style={s.createSelect}
-              value={createForm.business_category}
-              onChange={(e) => setCreateField("business_category", e.target.value)}
-            >
-              {BUSINESS_CATEGORIES.map((cat) => (
-                <option key={cat.value} value={cat.value}>
-                  {cat.icon} {cat.label}
-                </option>
-              ))}
-            </select>
+            <Field_Floating id="company-manager-business-category" label="Business Category" className="cc-form-floating cc-form-select-floating">
+              <select
+                className="form-select ui-control-sm cc-form-select"
+                style={s.createSelect}
+                value={createForm.business_category}
+                onChange={(e) => setCreateField("business_category", e.target.value)}
+              >
+                {BUSINESS_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.icon} {cat.label}
+                  </option>
+                ))}
+              </select>
+            </Field_Floating>
             <span style={s.fieldHint}>
               Tailors default item categories, services, client/task statuses, and templates for this company.
             </span>
           </div>
-          <input style={s.createInput} placeholder="Company ID" value={createForm.company_id} onChange={(e) => setCreateField("company_id", e.target.value)} />
-          <input style={s.createInput} placeholder="Company Name" value={createForm.company_name} onChange={(e) => setCreateField("company_name", e.target.value)} />
-          <input style={s.createInput} placeholder="Business Email" value={createForm.company_email} onChange={(e) => setCreateField("company_email", e.target.value)} />
-          <input style={s.createInput} placeholder="Phone Number" value={createForm.company_phone} onChange={(e) => setCreateField("company_phone", e.target.value)} />
-          <input style={{ ...s.createInput, gridColumn: "1 / -1" }} placeholder="Business Address" value={createForm.company_address} onChange={(e) => setCreateField("company_address", e.target.value)} />
-          <input style={s.createInput} placeholder="Admin First Name" value={createForm.admin_first_name} onChange={(e) => setCreateField("admin_first_name", e.target.value)} />
-          <input style={s.createInput} placeholder="Admin Last Name" value={createForm.admin_last_name} onChange={(e) => setCreateField("admin_last_name", e.target.value)} />
-          <input style={s.createInput} placeholder="Admin Username" value={createForm.admin_username} onChange={(e) => setCreateField("admin_username", e.target.value)} />
-          <input style={s.createInput} placeholder="Admin Email" value={createForm.admin_email} onChange={(e) => setCreateField("admin_email", e.target.value)} />
-          <input style={s.createInput} type="password" placeholder="Admin Password" value={createForm.admin_password} onChange={(e) => setCreateField("admin_password", e.target.value)} />
-          <input style={s.createInput} type="password" placeholder="Confirm Password" value={createForm.admin_password_confirm} onChange={(e) => setCreateField("admin_password_confirm", e.target.value)} />
+          <FloatingField id="company-manager-company-id" label="Company ID" style={s.createInput} value={createForm.company_id} onChange={(e) => setCreateField("company_id", e.target.value)} />
+          <FloatingField id="company-manager-company-name" label="Company Name" style={s.createInput} value={createForm.company_name} onChange={(e) => setCreateField("company_name", e.target.value)} />
+          <FloatingField id="company-manager-company-email" label="Business Email" style={s.createInput} value={createForm.company_email} onChange={(e) => setCreateField("company_email", e.target.value)} />
+          <FloatingField id="company-manager-company-phone" label="Phone Number" style={s.createInput} value={createForm.company_phone} onChange={(e) => setCreateField("company_phone", e.target.value)} />
+          <FloatingField id="company-manager-company-address" label="Business Address" style={s.createInput} wrapperStyle={{ gridColumn: "1 / -1" }} value={createForm.company_address} onChange={(e) => setCreateField("company_address", e.target.value)} />
+          <FloatingField id="company-manager-admin-first-name" label="Admin First Name" style={s.createInput} value={createForm.admin_first_name} onChange={(e) => setCreateField("admin_first_name", e.target.value)} />
+          <FloatingField id="company-manager-admin-last-name" label="Admin Last Name" style={s.createInput} value={createForm.admin_last_name} onChange={(e) => setCreateField("admin_last_name", e.target.value)} />
+          <FloatingField id="company-manager-admin-username" label="Admin Username" style={s.createInput} value={createForm.admin_username} onChange={(e) => setCreateField("admin_username", e.target.value)} />
+          <FloatingField id="company-manager-admin-email" label="Admin Email" style={s.createInput} value={createForm.admin_email} onChange={(e) => setCreateField("admin_email", e.target.value)} />
+          <FloatingField id="company-manager-admin-password" label="Admin Password" type="password" style={s.createInput} value={createForm.admin_password} onChange={(e) => setCreateField("admin_password", e.target.value)} />
+          <FloatingField id="company-manager-admin-password-confirm" label="Confirm Password" type="password" style={s.createInput} value={createForm.admin_password_confirm} onChange={(e) => setCreateField("admin_password_confirm", e.target.value)} />
         </div>
         <div style={s.createActions}>
           <button style={{ ...s.createBtn, opacity: creatingCompany ? 0.7 : 1 }} onClick={createCompany} disabled={creatingCompany}>

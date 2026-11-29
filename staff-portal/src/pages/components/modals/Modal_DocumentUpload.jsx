@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { InputTextarea } from "../Inputs";
-import { DocumentIcon, XMarkIcon, ArrowDownTrayIcon } from "../../../icons";
+import { InputTextarea } from "../../../../../Shared/components/Inputs";
+import { DocumentIcon, XMarkIcon, ArrowDownTrayIcon } from "../../../../../Shared/icons";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";

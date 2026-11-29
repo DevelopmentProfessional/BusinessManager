@@ -28,13 +28,13 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { InputDate, InputTextarea, InputText } from "../Inputs";
+import { InputDate, InputTextarea, InputText } from "../../../../../Shared/components/Inputs";
 import { documentsAPI, documentCategoriesAPI, documentStatusesAPI, employeesAPI, documentTagsAPI } from "../../../services/api";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Modal from "./Modal";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
-import { XMarkIcon, TagIcon, MagnifyingGlassIcon, CheckIcon, DocumentTextIcon } from "../../../icons";
+import { XMarkIcon, TagIcon, MagnifyingGlassIcon, CheckIcon, DocumentTextIcon } from "../../../../../Shared/icons";
 import { sortItemsAlphabetically } from "../../../utils/displaySort";
 
 // ─── 1 HELPERS ─────────────────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ export default function Modal_Edit_Document({ isOpen, onClose, document, onSave 
     setSaving(true);
     setError("");
     try {
-      // Convert review_date from "YYYY-MM-DD" string to ISO datetime for backend
+      // Convert review_date from "YYYY-MM-DD" string to ISO datetime for staff-api
       let reviewDateTime = null;
       if (reviewDate) {
         const dt = new Date(reviewDate);

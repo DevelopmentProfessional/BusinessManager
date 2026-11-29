@@ -19,7 +19,7 @@ import {
   DocumentPlusIcon,
   ShoppingCartIcon,
   XMarkIcon,
-} from "../../../icons";
+} from "../../../../../Shared/icons";
 import useStore from "../../../services/useStore";
 import {
   chatAPI,
@@ -36,7 +36,7 @@ import Accordion from "../accordions/Accordion";
 import Modal from "./Modal";
 import Footer_Actions from "../footers/Footer_Actions";
 import Button_Toolbar from "../buttons/Button_Toolbar";
-import InputButton from "../Inputs/InputButton";
+import InputButton from "../../../../../Shared/components/Inputs/InputButton";
 import Badge from "../badges/Badge";
 import Badge_Status from "../badges/Badge_Status";
 

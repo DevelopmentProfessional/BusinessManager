@@ -1,5 +1,5 @@
 import React, { forwardRef, useId, useState } from "react";
-import { ArrowUpTrayIcon } from "../../../icons";
+import { ArrowUpTrayIcon } from "../../icons";
 
 const InputFile = forwardRef(function InputFile({ className = "", id, onChange, style, title = "Upload file", ...props }, ref) {
   const generatedId = useId();

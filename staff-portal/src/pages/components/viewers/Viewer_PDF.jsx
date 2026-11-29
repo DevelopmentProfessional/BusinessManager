@@ -28,7 +28,7 @@ import React, { useState, useRef, useCallback, useEffect, useMemo } from "react"
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
-import { ChevronLeftIcon, ChevronRightIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon, ArrowsPointingOutIcon } from "../../../icons";
+import { ChevronLeftIcon, ChevronRightIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon, ArrowsPointingOutIcon } from "../../../../../Shared/icons";
 import { documentsAPI } from "../../../services/api";
 
 // ─── 1 WORKER CONFIGURATION ────────────────────────────────────────────────────

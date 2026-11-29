@@ -40,7 +40,7 @@ def seed_demo_data(session: Session, force: bool = False, company_id: str = "dem
         company_id: Tenant scope for all inserted rows.
     """
     try:
-        from backend.models import (
+        from models import (
             Client, Supplier, Inventory, Service, User, Schedule, UserRole,
             SaleTransaction, SaleTransactionItem, Attendance, ClientOrder, ClientOrderItem, Task,
         )

@@ -40,7 +40,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Modal from "../modals/Modal";
-import { XMarkIcon, CheckIcon, SparklesIcon, CubeIcon, WrenchScrewdriverIcon, BuildingOfficeIcon, ArrowUpTrayIcon, PlusIcon } from "../../../icons";
+import { XMarkIcon, CheckIcon, SparklesIcon, CubeIcon, WrenchScrewdriverIcon, BuildingOfficeIcon, ArrowUpTrayIcon, PlusIcon } from "../../../../../Shared/icons";
 import { CheckCircleIcon as CheckCircleSolid } from "@heroicons/react/24/solid";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import Footer_Actions from "../footers/Footer_Actions";
@@ -49,7 +49,7 @@ import Widget_Camera from "../widgets/Widget_Camera";
 import Modal_BulkImport from "../modals/Modal_ImportBulk";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Dropdown_InventoryPurchaseUnit from "../dropdowns/Dropdown_InventoryPurchaseUnit";
-import { InputText, InputNumber, InputDate, InputTextarea, InputCheckbox } from "../Inputs";
+import { InputText, InputNumber, InputDate, InputTextarea, InputCheckbox } from "../../../../../Shared/components/Inputs";
 import cacheService from "../../../services/cacheService";
 import { servicesAPI, suppliersAPI, inventoryAPI, inventoryCategoriesAPI } from "../../../services/api";
 import useStore from "../../../services/useStore";

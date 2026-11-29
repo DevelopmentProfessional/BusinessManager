@@ -32,7 +32,7 @@ async def check_or_start_database(request: Request):
     # Try DB connection
     try:
         import psycopg2
-        from backend.db_config import DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
+        from db_config import DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
         conn = psycopg2.connect(host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASSWORD, dbname=DB_NAME, connect_timeout=2)
         conn.close()
         emit_audit_log(actor="admin-token", action="check_db", target="database", extra={"status": "running"})

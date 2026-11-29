@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ClockIcon, PlayIcon, StopIcon } from "../../../icons";
+import { ClockIcon, PlayIcon, StopIcon } from "../../../../../Shared/icons";
 import useStore from "../../../services/useStore";
 import { attendanceAPI } from "../../../services/api";
 

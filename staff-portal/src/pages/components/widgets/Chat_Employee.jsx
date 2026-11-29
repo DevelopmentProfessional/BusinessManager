@@ -4,7 +4,7 @@
  *
  * PURPOSE:
  *   A full-screen direct-message chat panel between the current user and a
- *   selected employee. It polls the backend every 5 seconds for new messages,
+ *   selected employee. It polls the staff-api every 5 seconds for new messages,
  *   supports sending text or sharing a document from the document library, and
  *   groups messages by date with visual separators.
  *
@@ -31,8 +31,8 @@
  * ============================================================
  */
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { InputText, InputTextarea } from "../Inputs";
-import { XMarkIcon, PaperAirplaneIcon, PaperClipIcon, DocumentIcon } from "../../../icons";
+import { InputText, InputTextarea } from "../../../../../Shared/components/Inputs";
+import { XMarkIcon, PaperAirplaneIcon, PaperClipIcon, DocumentIcon } from "../../../../../Shared/icons";
 import { chatAPI, documentsAPI, settingsAPI } from "../../../services/api";
 import useDarkMode from "../../../services/useDarkMode";
 

@@ -26,8 +26,8 @@ from uuid import UUID
 from datetime import datetime, time, timedelta
 
 try:
-    from backend.database import get_session
-    from backend.models import (
+    from database import get_session
+    from models import (
         PaySlip,
         PaySlipCreate,
         PaySlipRead,
@@ -43,7 +43,7 @@ try:
         SaleTransactionItem,
         Schedule,
     )
-    from backend.routers.auth import get_current_user
+    from routers.auth import get_current_user
 except ModuleNotFoundError:
     from database import get_session
     from models import (

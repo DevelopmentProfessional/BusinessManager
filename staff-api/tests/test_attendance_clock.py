@@ -5,8 +5,8 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from backend.models import Attendance, AttendanceStatusRead, UserRole
-from backend.routers import auth
+from models import Attendance, AttendanceStatusRead, UserRole
+from routers import auth
 
 
 class _Result:

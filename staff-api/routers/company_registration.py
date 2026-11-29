@@ -38,11 +38,11 @@ except ModuleNotFoundError:
         pass
 
 try:
-    from backend.database import get_session
-    from backend.models import Company, User, UserRole
-    from backend.company_scaffold import seed_company_scaffold
-    from backend.company_scaffold import seed_document_templates_for_all_companies
-    from backend.user_errors import list_company_errors, record_user_error, technical_error_detail
+    from database import get_session
+    from models import Company, User, UserRole
+    from company_scaffold import seed_company_scaffold
+    from company_scaffold import seed_document_templates_for_all_companies
+    from user_errors import list_company_errors, record_user_error, technical_error_detail
 except ModuleNotFoundError:
     from database import get_session
     from models import Company, User, UserRole
