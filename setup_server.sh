@@ -166,6 +166,11 @@ server {
             return 204;
         }
 
+        add_header Access-Control-Allow-Origin $cors_allow_origin always;
+        add_header Access-Control-Allow-Credentials "true" always;
+        add_header Access-Control-Expose-Headers "X-Request-ID" always;
+        add_header Vary "Origin" always;
+
         proxy_pass http://company_api;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -191,6 +196,11 @@ server {
             return 204;
         }
 
+        add_header Access-Control-Allow-Origin $cors_allow_origin always;
+        add_header Access-Control-Allow-Credentials "true" always;
+        add_header Access-Control-Expose-Headers "X-Request-ID" always;
+        add_header Vary "Origin" always;
+
         proxy_pass http://staff-api;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -215,6 +225,11 @@ server {
             add_header Vary "Origin" always;
             return 204;
         }
+
+        add_header Access-Control-Allow-Origin $cors_allow_origin always;
+        add_header Access-Control-Allow-Credentials "true" always;
+        add_header Access-Control-Expose-Headers "X-Request-ID" always;
+        add_header Vary "Origin" always;
 
         proxy_pass http://client_api;
         proxy_http_version 1.1;
