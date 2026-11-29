@@ -216,6 +216,7 @@ export const authAPI = {
 };
 
 export const subscriptionsAPI = {
+  getAvailable: () => api.get("/subscriptions/available").then((r) => r.data),
   getAll: () => api.get("/subscriptions").then((r) => r.data),
   request: (data) => api.post("/subscriptions", data).then((r) => r.data),
 };

@@ -35,6 +35,15 @@ class SubscriptionRead(BaseModel):
     updated_at: datetime
 
 
+class SubscriptionOption(BaseModel):
+    id: UUID
+    name: str
+    description: Optional[str] = None
+    service_id: Optional[UUID] = None
+    service_name: Optional[str] = None
+    billing_frequency: str
+
+
 def _read_subscription(record: ClientMembership, membership: Membership, service: Optional[Service]) -> SubscriptionRead:
     return SubscriptionRead(
         id=record.id,
@@ -50,6 +59,32 @@ def _read_subscription(record: ClientMembership, membership: Membership, service
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
+
+
+@router.get("/available", response_model=List[SubscriptionOption])
+def list_available_subscriptions(
+    request: Request,
+    current_client: Client = Depends(get_current_client),
+    session: Session = Depends(get_session),
+):
+    memberships = session.exec(
+        select(Membership)
+        .where(Membership.company_id == current_client.company_id)
+        .where(Membership.is_active == True)
+        .order_by(Membership.name)
+    ).all()
+    result = []
+    for membership in memberships:
+        service = session.get(Service, membership.service_id) if membership.service_id else None
+        result.append(SubscriptionOption(
+            id=membership.id,
+            name=membership.name,
+            description=membership.description,
+            service_id=membership.service_id,
+            service_name=service.name if service else None,
+            billing_frequency=membership.billing_frequency,
+        ))
+    return result
 
 
 @router.get("", response_model=List[SubscriptionRead])

@@ -54,15 +54,37 @@ export default function MyAccount() {
   const [saving, setSaving] = useState(false)
   const [subscriptions, setSubscriptions] = useState([])
   const [subscriptionsLoading, setSubscriptionsLoading] = useState(true)
+  const [availableSubscriptions, setAvailableSubscriptions] = useState([])
+  const [selectedSubscriptionId, setSelectedSubscriptionId] = useState("")
+  const [subscriptionRequesting, setSubscriptionRequesting] = useState(false)
 
   useEffect(() => {
     let active = true
-    subscriptionsAPI.getAll()
-      .then((items) => { if (active) setSubscriptions(Array.isArray(items) ? items : []) })
+    Promise.all([subscriptionsAPI.getAll(), subscriptionsAPI.getAvailable()])
+      .then(([items, available]) => {
+        if (!active) return
+        setSubscriptions(Array.isArray(items) ? items : [])
+        setAvailableSubscriptions(Array.isArray(available) ? available : [])
+      })
       .catch(() => { if (active) setSubscriptions([]) })
       .finally(() => { if (active) setSubscriptionsLoading(false) })
     return () => { active = false }
   }, [])
+
+  async function requestSubscription() {
+    if (!selectedSubscriptionId) return
+    setSubscriptionRequesting(true)
+    try {
+      const created = await subscriptionsAPI.request({ membership_id: selectedSubscriptionId })
+      setSubscriptions((current) => [created, ...current])
+      setSelectedSubscriptionId("")
+      addToast('Subscription request submitted for staff review.', 'success')
+    } catch {
+      addToast('Subscription request could not be submitted.', 'error')
+    } finally {
+      setSubscriptionRequesting(false)
+    }
+  }
 
   async function handleSave(e) {
     e.preventDefault()
@@ -170,6 +192,35 @@ export default function MyAccount() {
                 </div>
               </div>
             ))}
+            {!subscriptionsLoading && availableSubscriptions.length > 0 && (
+              <div style={{ borderTop: '1px solid #e5e7eb', marginTop: 10, paddingTop: 12 }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#374151', marginBottom: 5 }}>
+                  Request a subscription
+                </label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <select
+                    style={{ ...inputStyle, flex: 1 }}
+                    value={selectedSubscriptionId}
+                    onChange={(event) => setSelectedSubscriptionId(event.target.value)}
+                  >
+                    <option value="">Select an available subscription</option>
+                    {availableSubscriptions.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.service_name || option.name} · {option.billing_frequency}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!selectedSubscriptionId || subscriptionRequesting}
+                    onClick={requestSubscription}
+                    style={{ padding: '9px 12px', border: 0, borderRadius: '0.6rem', color: '#fff', background: '#4f46e5', fontWeight: 700 }}
+                  >
+                    {subscriptionRequesting ? 'Sending…' : 'Request'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div style={{
