@@ -40,13 +40,13 @@ except ModuleNotFoundError:
 
 try:
     from database import get_session
-    from models import Company, User, UserRole
+    from models import Company, User, UserRole, ClientMembership, Membership
     from company_scaffold import seed_company_scaffold
     from company_scaffold import seed_document_templates_for_all_companies
     from user_errors import list_company_errors, record_user_error, technical_error_detail
 except ModuleNotFoundError:
     from database import get_session
-    from models import Company, User, UserRole
+    from models import Company, User, UserRole, ClientMembership, Membership
     from company_scaffold import seed_company_scaffold
     from company_scaffold import seed_document_templates_for_all_companies
     from user_errors import list_company_errors, record_user_error, technical_error_detail
@@ -101,6 +101,8 @@ class CompanyInfo(BaseModel):
     disabled_by: Optional[str] = None
     disabled_reason: Optional[str] = None
     employee_count: Optional[int] = None
+    active_subscription_count: int = 0
+    pending_subscription_count: int = 0
 
 
 class CompanyStatusUpdate(BaseModel):
@@ -455,6 +457,9 @@ def list_companies(
             users = session.exec(
                 select(User).where(User.company_id == company.company_id)
             ).all()
+            client_memberships = session.exec(
+                select(ClientMembership).where(ClientMembership.company_id == company.company_id)
+            ).all()
             result.append(CompanyInfo(
                 company_id=company.company_id,
                 name=company.name,
@@ -470,6 +475,8 @@ def list_companies(
                 disabled_by=getattr(company, "disabled_by", None),
                 disabled_reason=getattr(company, "disabled_reason", None),
                 employee_count=len(users),
+                active_subscription_count=sum(1 for item in client_memberships if item.status == "active"),
+                pending_subscription_count=sum(1 for item in client_memberships if item.status == "pending_review"),
             ))
         return result
     except Exception as exc:

@@ -560,6 +560,10 @@ export default function CompanyManagement() {
                   <div>
                     👤 {c.employee_count ?? 0} user{c.employee_count !== 1 ? "s" : ""}
                   </div>
+                  <div>
+                    ★ {c.active_subscription_count ?? 0} active subscription{c.active_subscription_count !== 1 ? "s" : ""}
+                    {(c.pending_subscription_count ?? 0) > 0 && ` · ${c.pending_subscription_count} pending review`}
+                  </div>
                 </div>
 
                 {c.registration_notes && <div style={s.cardNotes}>"{c.registration_notes}"</div>}
