@@ -26,7 +26,12 @@ fi
 if ! grep -Eq '^SECRET_KEY=[^[:space:]]{32,}$' "$BACKEND_ENV_FILE"; then
     secret_key=$(/usr/bin/python3.11 -c "import secrets; print(secrets.token_urlsafe(48))")
     printf '\nSECRET_KEY=%s\n' "$secret_key" >> "$BACKEND_ENV_FILE"
+    chown businessmanager:businessmanager "$BACKEND_ENV_FILE"
     chmod 600 "$BACKEND_ENV_FILE"
+    if [ -f "$SECURITY_ENV_FILE" ]; then
+        chown businessmanager:businessmanager "$SECURITY_ENV_FILE"
+        chmod 600 "$SECURITY_ENV_FILE"
+    fi
     echo "Generated and persisted the staff API signing key."
 fi
 
