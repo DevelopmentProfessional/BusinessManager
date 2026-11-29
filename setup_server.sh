@@ -3,6 +3,20 @@ set -e
 
 BACKEND_ENV_FILE="/opt/businessmanager/staff-api/.env"
 SECURITY_ENV_FILE="/opt/businessmanager/staff-api/.security.env"
+LEGACY_BACKEND_ENV_FILE="/opt/businessmanager/backend/.env"
+LEGACY_SECURITY_ENV_FILE="/opt/businessmanager/backend/.security.env"
+
+install -d -m 750 /opt/businessmanager/staff-api
+
+if [ ! -f "$BACKEND_ENV_FILE" ] && [ -f "$LEGACY_BACKEND_ENV_FILE" ]; then
+    cp -p "$LEGACY_BACKEND_ENV_FILE" "$BACKEND_ENV_FILE"
+    echo "Migrated the existing staff API environment file to staff-api."
+fi
+
+if [ ! -f "$SECURITY_ENV_FILE" ] && [ -f "$LEGACY_SECURITY_ENV_FILE" ]; then
+    cp -p "$LEGACY_SECURITY_ENV_FILE" "$SECURITY_ENV_FILE"
+    echo "Migrated the existing staff API security environment file to staff-api."
+fi
 
 if [ ! -f "$BACKEND_ENV_FILE" ]; then
     echo "ERROR: Missing $BACKEND_ENV_FILE; create the staff-api environment file before running setup."
