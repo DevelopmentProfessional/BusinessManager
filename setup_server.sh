@@ -55,6 +55,14 @@ if [ -f "$SECURITY_ENV_FILE" ]; then
     chown businessmanager:businessmanager "$SECURITY_ENV_FILE"
     chmod 600 "$SECURITY_ENV_FILE"
 fi
+if [ -f /opt/businessmanager/client-api/.env ]; then
+    chown businessmanager:businessmanager /opt/businessmanager/client-api/.env
+    chmod 600 /opt/businessmanager/client-api/.env
+fi
+if [ -f /opt/businessmanager/client-api/.security.env ]; then
+    chown businessmanager:businessmanager /opt/businessmanager/client-api/.security.env
+    chmod 600 /opt/businessmanager/client-api/.security.env
+fi
 install -d -o businessmanager -g businessmanager -m 750 /opt/businessmanager/staff-api/uploads
 
 # Staff API systemd service
