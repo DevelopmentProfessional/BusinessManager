@@ -624,6 +624,12 @@ class Service(BaseModel, table=True):
     category: Optional[str] = Field(default=None)
     price: float = Field(ge=0)
     duration_minutes: int = Field(ge=0, default=60)
+    sale_type: str = Field(default="one_time")  # one_time | subscription | package | usage_based
+    subscription_interval_unit: Optional[str] = Field(default=None)  # day | week | month | year
+    subscription_interval_count: Optional[int] = Field(default=None, ge=1)
+    subscription_duration_unit: Optional[str] = Field(default=None)
+    subscription_duration_count: Optional[int] = Field(default=None, ge=1)
+    renewal_mode: Optional[str] = Field(default="manual")  # manual | staff_review | future_automatic
     image_url: Optional[str] = Field(default=None)  # URL or path to service image
     addons_json: Optional[str] = Field(default=None)  # JSON: service add-on definitions
     task_automation_json: Optional[str] = Field(default=None)  # JSON: tasks generated for scheduled services
@@ -1199,6 +1205,12 @@ class ServiceRead(SQLModel):
     category: Optional[str] = None
     price: float
     duration_minutes: int
+    sale_type: str = "one_time"
+    subscription_interval_unit: Optional[str] = None
+    subscription_interval_count: Optional[int] = None
+    subscription_duration_unit: Optional[str] = None
+    subscription_duration_count: Optional[int] = None
+    renewal_mode: Optional[str] = "manual"
     image_url: Optional[str] = None
     addons_json: Optional[str] = None
     task_automation_json: Optional[str] = None

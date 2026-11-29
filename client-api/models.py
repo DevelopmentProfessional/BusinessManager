@@ -179,6 +179,12 @@ class Service(BaseModel, table=True):
     category: Optional[str] = Field(default=None)
     price: float = Field(ge=0)
     duration_minutes: int = Field(ge=0, default=60)
+    sale_type: str = Field(default="one_time")
+    subscription_interval_unit: Optional[str] = Field(default=None)
+    subscription_interval_count: Optional[int] = Field(default=None, ge=1)
+    subscription_duration_unit: Optional[str] = Field(default=None)
+    subscription_duration_count: Optional[int] = Field(default=None, ge=1)
+    renewal_mode: Optional[str] = Field(default="manual")
     image_url: Optional[str] = Field(default=None)
     company_id: Optional[str] = Field(default=None, index=True)
 

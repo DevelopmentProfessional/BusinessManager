@@ -83,7 +83,7 @@ engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True, pool_recycl
 
 # ─── 3 SCHEMA VERSION TRACKING ─────────────────────────────────────────────────
 # Bump this string whenever you add a new migration function or required artifact
-CURRENT_SCHEMA_VERSION = "2026.11.27.2"
+CURRENT_SCHEMA_VERSION = "2026.11.29.1"
 
 
 def _required_schema_artifacts_present() -> bool:
@@ -185,6 +185,14 @@ def _required_schema_artifacts_present() -> bool:
             service_task_automation_json_column = conn.execute(text(
                 "SELECT 1 FROM information_schema.columns "
                 "WHERE table_schema='public' AND table_name='service' AND column_name='task_automation_json'"
+            )).fetchone()
+            service_sale_type_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='service' AND column_name='sale_type'"
+            )).fetchone()
+            service_subscription_interval_unit_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='service' AND column_name='subscription_interval_unit'"
             )).fetchone()
             schedule_service_addons_json_column = conn.execute(text(
                 "SELECT 1 FROM information_schema.columns "
@@ -327,6 +335,8 @@ def _required_schema_artifacts_present() -> bool:
                 and schedule_send_reminder_column is not None
                 and service_addons_json_column is not None
                 and service_task_automation_json_column is not None
+                and service_sale_type_column is not None
+                and service_subscription_interval_unit_column is not None
                 and schedule_service_addons_json_column is not None
                 and sale_transaction_discount_amount_column is not None
                 and sale_transaction_inventory_consumed_column is not None
@@ -2115,6 +2125,7 @@ def create_db_and_tables():
     _normalize_item_types_if_needed()
     _ensure_inventory_image_table_if_needed()
     _ensure_service_duration_column_if_needed()
+    _ensure_service_sale_type_columns_if_needed()
     _ensure_schedule_extra_columns_if_needed()
     _ensure_user_extra_columns_if_needed()
     _ensure_signature_columns_if_needed()
@@ -2473,6 +2484,33 @@ def _ensure_service_duration_column_if_needed():
         col_names = {row[0] for row in cols}
         if "duration_minutes" not in col_names:
             conn.execute(text("ALTER TABLE service ADD COLUMN duration_minutes INTEGER DEFAULT 60"))
+
+
+def _ensure_service_sale_type_columns_if_needed():
+    """Add workflow-only service sale type and subscription schedule metadata."""
+    with engine.begin() as conn:
+        exists = conn.execute(text(
+            "SELECT EXISTS (SELECT FROM information_schema.tables "
+            "WHERE table_schema='public' AND table_name='service')"
+        )).scalar()
+        if not exists:
+            return
+        columns = {row[0] for row in conn.execute(text(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema='public' AND table_name='service'"
+        )).fetchall()}
+        additions = {
+            "sale_type": "VARCHAR NOT NULL DEFAULT 'one_time'",
+            "subscription_interval_unit": "VARCHAR DEFAULT NULL",
+            "subscription_interval_count": "INTEGER DEFAULT NULL",
+            "subscription_duration_unit": "VARCHAR DEFAULT NULL",
+            "subscription_duration_count": "INTEGER DEFAULT NULL",
+            "renewal_mode": "VARCHAR NOT NULL DEFAULT 'manual'",
+        }
+        for column, definition in additions.items():
+            if column not in columns:
+                conn.execute(text(f"ALTER TABLE service ADD COLUMN {column} {definition}"))
+                print(f"  + Added column service.{column}")
 
 
 # ─── 10 MIGRATION: SCHEDULE COLUMNS ────────────────────────────────────────────
