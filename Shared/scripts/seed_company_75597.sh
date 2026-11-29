@@ -3,6 +3,8 @@ set -e
 
 cd /opt/businessmanager
 
+systemctl stop staff-api.service client-api.service company-api.service || true
+
 BACKEND_ENV_FILE="/opt/businessmanager/staff-api/.env"
 if [ -f "$BACKEND_ENV_FILE" ]; then
 	set -a
