@@ -205,6 +205,10 @@ server {
         add_header Access-Control-Allow-Credentials "true" always;
         add_header Access-Control-Expose-Headers "X-Request-ID" always;
         add_header Vary "Origin" always;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        proxy_hide_header Access-Control-Expose-Headers;
+        proxy_hide_header Vary;
 
         proxy_pass http://company_api;
         proxy_http_version 1.1;
@@ -235,6 +239,10 @@ server {
         add_header Access-Control-Allow-Credentials "true" always;
         add_header Access-Control-Expose-Headers "X-Request-ID" always;
         add_header Vary "Origin" always;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        proxy_hide_header Access-Control-Expose-Headers;
+        proxy_hide_header Vary;
 
         proxy_pass http://staff-api;
         proxy_http_version 1.1;
@@ -265,6 +273,10 @@ server {
         add_header Access-Control-Allow-Credentials "true" always;
         add_header Access-Control-Expose-Headers "X-Request-ID" always;
         add_header Vary "Origin" always;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        proxy_hide_header Access-Control-Expose-Headers;
+        proxy_hide_header Vary;
 
         proxy_pass http://client_api;
         proxy_http_version 1.1;
