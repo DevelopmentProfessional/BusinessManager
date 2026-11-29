@@ -49,6 +49,12 @@ if ! id -u businessmanager >/dev/null 2>&1; then
 fi
 chown businessmanager:businessmanager /opt/businessmanager/staff-api /opt/businessmanager/company-api
 chmod 750 /opt/businessmanager/staff-api /opt/businessmanager/company-api
+chown businessmanager:businessmanager "$BACKEND_ENV_FILE"
+chmod 600 "$BACKEND_ENV_FILE"
+if [ -f "$SECURITY_ENV_FILE" ]; then
+    chown businessmanager:businessmanager "$SECURITY_ENV_FILE"
+    chmod 600 "$SECURITY_ENV_FILE"
+fi
 install -d -o businessmanager -g businessmanager -m 750 /opt/businessmanager/staff-api/uploads
 
 # Staff API systemd service
