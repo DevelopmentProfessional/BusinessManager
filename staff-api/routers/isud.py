@@ -1072,6 +1072,46 @@ def get_model_class(table_name: str) -> Type[SQLModel]:
     return model_class
 
 
+def _sync_service_subscription_membership(session: Session, service: Service, company_id: str) -> None:
+    """Keep the client subscription offering synchronized with subscription services."""
+    existing = session.exec(
+        sql_select(Membership)
+        .where(Membership.service_id == service.id)
+        .where(Membership.company_id == company_id)
+    ).first()
+    if str(getattr(service, "sale_type", "one_time") or "one_time") != "subscription":
+        if existing:
+            existing.is_active = False
+            session.add(existing)
+        return
+
+    interval_count = int(getattr(service, "subscription_interval_count", None) or 1)
+    interval_unit = str(getattr(service, "subscription_interval_unit", None) or "month")
+    billing_frequency = {
+        ("day", 1): "daily",
+        ("week", 1): "weekly",
+        ("month", 1): "monthly",
+        ("year", 1): "yearly",
+    }.get((interval_unit, interval_count), "custom")
+    if existing is None:
+        existing = Membership(
+            name=service.name,
+            description=service.description,
+            price=service.price,
+            billing_frequency=billing_frequency,
+            service_id=service.id,
+            company_id=company_id,
+            is_active=True,
+        )
+    else:
+        existing.name = service.name
+        existing.description = service.description
+        existing.price = service.price
+        existing.billing_frequency = billing_frequency
+        existing.is_active = True
+    session.add(existing)
+
+
 def _sync_client_memberships(
     session: Session,
     client_id: UUID,
@@ -1542,6 +1582,8 @@ async def insert_with_file(
                 record,
                 current_user.company_id or "",
             )
+        if isinstance(record, Service):
+            _sync_service_subscription_membership(session, record, current_user.company_id or "")
         if isinstance(record, Inventory):
             create_opening_stock_layer(session, record)
         if is_inventory_table and str(getattr(record, 'type', '') or '').upper() == 'ASSET':
@@ -2101,6 +2143,8 @@ async def update_by_id(
             current_user.company_id or "",
             was_cancelled=was_cancelled,
         )
+    if isinstance(record, Service):
+        _sync_service_subscription_membership(session, record, current_user.company_id or "")
 
     session.add(record)
     try:
