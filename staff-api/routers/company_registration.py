@@ -45,6 +45,7 @@ try:
     from company_scaffold import seed_company_scaffold
     from company_scaffold import seed_document_templates_for_all_companies
     from user_errors import list_company_errors, record_user_error, technical_error_detail
+    from subscription_features import SUBSCRIPTION_FEATURE_CODES
 except ModuleNotFoundError:
     from database import get_session
     from models import Company, User, UserRole, ClientMembership, Membership
@@ -135,24 +136,7 @@ class CompanySubscriptionUpdate(BaseModel):
     client_portal_enabled: bool = False
 
 
-SUBSCRIPTION_FEATURES = {
-    "client_portal",
-    "clients",
-    "inventory",
-    "sales",
-    "schedule",
-    "services",
-    "employees",
-    "attendance",
-    "tasks",
-    "leave",
-    "insurance",
-    "reports",
-    "documents",
-    "templates",
-    "payments",
-    "workflows",
-}
+SUBSCRIPTION_FEATURES = SUBSCRIPTION_FEATURE_CODES
 
 
 class CompanyUserInfo(BaseModel):
@@ -598,7 +582,7 @@ def update_company_subscription(
     features = sorted(set(body.subscription_features))
     company.subscription_plan = body.subscription_plan.strip() or "none"
     company.subscription_features_json = json.dumps(features)
-    company.client_portal_enabled = body.client_portal_enabled and "client_portal" in features
+    company.client_portal_enabled = body.client_portal_enabled and "client_management" in features
     session.add(company)
     session.commit()
     return {

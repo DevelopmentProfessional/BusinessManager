@@ -30,22 +30,13 @@ const BUSINESS_CATEGORIES = [
 ];
 
 const SUBSCRIPTION_FEATURES = [
-  { value: "client_portal", label: "Client portal" },
-  { value: "clients", label: "Clients" },
-  { value: "inventory", label: "Inventory" },
-  { value: "sales", label: "Sales" },
-  { value: "schedule", label: "Schedule" },
-  { value: "services", label: "Services" },
-  { value: "employees", label: "Employees" },
-  { value: "attendance", label: "Attendance" },
-  { value: "tasks", label: "Tasks" },
-  { value: "leave", label: "Leave" },
-  { value: "insurance", label: "Insurance" },
-  { value: "reports", label: "Reports" },
-  { value: "documents", label: "Documents" },
-  { value: "templates", label: "Templates" },
-  { value: "payments", label: "Payments" },
-  { value: "workflows", label: "Workflows" },
+  { value: "basic", label: "Basic (Profile, Employees)" },
+  { value: "reporting", label: "Reporting and Analytics (Reports)" },
+  { value: "inventory_management", label: "Inventory Management (Inventory)" },
+  { value: "client_management", label: "Client Management (Clients / Client Portal)" },
+  { value: "document_management", label: "Document Management (Documents)" },
+  { value: "pos_transactions", label: "POS Transactions (Sales / Products / Services)" },
+  { value: "scheduling", label: "Scheduling (Schedule)" },
 ];
 
 const getCategoryMeta = (val) => {
@@ -352,7 +343,7 @@ export default function CompanyManagement() {
         body: JSON.stringify({
           subscription_plan: subscriptionPlan,
           subscription_features: subscriptionFeatures,
-          client_portal_enabled: subscriptionFeatures.includes("client_portal"),
+          client_portal_enabled: subscriptionFeatures.includes("client_management"),
         }),
         diagnostic: true,
       });

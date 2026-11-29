@@ -53,6 +53,7 @@ import secrets
 import uuid as uuid_mod
 import bcrypt
 import json
+from subscription_features import expand_subscription_features
 from database import get_session
 from models import (
     User, UserCreate, UserUpdate, UserRead, UserPermission, UserPermissionCreate,
@@ -241,7 +242,7 @@ def get_user_permissions_list(user: User, session: Session) -> List[str]:
         if not raw_features:
             return True
         try:
-            features = set(json.loads(raw_features) or [])
+            features = expand_subscription_features(json.loads(raw_features) or [])
         except (TypeError, ValueError):
             return False
         return page in features
