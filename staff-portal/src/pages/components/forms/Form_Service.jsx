@@ -680,6 +680,7 @@ export default function Form_Service({ service, initialName = "", onSubmit, onCa
           <div>
             <form id="service-details-form" onSubmit={handleSubmit}>
               {/* Top Section: Image (left) + Core fields (right) */}
+              <div className="service-form-details-stack w-100">
               <div className="d-flex gap-3 mb-2" style={{ minHeight: "180px" }}>
                   {/* Image area */}
                   <div className="flex-shrink-0" style={{ width: "45%" }}>
@@ -830,6 +831,7 @@ export default function Form_Service({ service, initialName = "", onSubmit, onCa
                     </div>
                   </div>
                 )}
+              </div>
 
                 {/* Description at the bottom */}
                 <div className="form-floating ui-form-floating-mb2">
