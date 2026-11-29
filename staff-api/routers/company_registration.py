@@ -113,6 +113,16 @@ class CompanyAccessUpdate(BaseModel):
     reason: Optional[str] = None
 
 
+class CompanyUpdate(BaseModel):
+    name: Optional[str] = None
+    company_email: Optional[str] = None
+    company_phone: Optional[str] = None
+    company_address: Optional[str] = None
+    business_category: Optional[str] = None
+    timezone: Optional[str] = None
+    registration_notes: Optional[str] = None
+
+
 class CompanyUserInfo(BaseModel):
     id: str
     company_id: Optional[str] = None
@@ -477,6 +487,47 @@ def list_companies(
             detail={"message": info.message, "technical_detail": technical_error_detail(exc), "request_id": _request_id(request)},
             headers=_error_headers(request),
         )
+
+
+@router.patch("/companies/{company_id}")
+def update_company(
+    company_id: str,
+    body: CompanyUpdate,
+    _: str = Depends(require_company_creation_auth),
+    session: Session = Depends(get_session),
+):
+    """Update editable company profile and administrative fields."""
+    cid = company_id.strip().upper()
+    company = session.exec(select(Company).where(Company.company_id == cid)).first()
+    if not company:
+        raise HTTPException(status_code=404, detail=f"Company '{cid}' not found")
+
+    updates = body.model_dump(exclude_unset=True)
+    if "name" in updates:
+        next_name = (updates["name"] or "").strip()
+        if not next_name:
+            raise HTTPException(status_code=422, detail="Company name cannot be empty.")
+        company.name = next_name
+    for field in ("company_email", "company_phone", "company_address", "business_category", "timezone", "registration_notes"):
+        if field in updates:
+            value = updates[field]
+            setattr(company, field, value.strip() if isinstance(value, str) else value)
+
+    session.add(company)
+    session.commit()
+    session.refresh(company)
+    return {
+        "ok": True,
+        "company_id": cid,
+        "name": company.name,
+        "company_email": company.company_email,
+        "company_phone": company.company_phone,
+        "company_address": company.company_address,
+        "business_category": company.business_category,
+        "timezone": company.timezone,
+        "registration_notes": company.registration_notes,
+        "message": f"Company '{cid}' was updated.",
+    }
 
 
 @router.get("/companies/{company_id}/errors", response_model=List[CompanyErrorInfo])

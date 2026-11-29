@@ -73,6 +73,7 @@ export default function CompanyManagement() {
   const [modalCategory, setModalCategory] = useState("salon_spa");
   const [creatingCompany, setCreatingCompany] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -87,6 +88,9 @@ export default function CompanyManagement() {
     password: "",
     force_password_reset: false,
   });
+  const [editingCompanyId, setEditingCompanyId] = useState("");
+  const [editDraft, setEditDraft] = useState({});
+  const [editSaving, setEditSaving] = useState(false);
 
   const logout = () => {
     localStorage.removeItem("cc_token");
@@ -155,6 +159,7 @@ export default function CompanyManagement() {
       });
       showToast(`Created ${data.company_id}. It is pending approval.`, "success");
       resetCreateForm();
+      setCreateModalOpen(false);
       await load();
     } catch (e) {
       setCreateError(getUserFacingError(e, "Failed to create company").message);
@@ -317,6 +322,74 @@ export default function CompanyManagement() {
     setTimeout(() => setToast(null), 3500);
   };
 
+  const beginCompanyEdit = (company) => {
+    setEditingCompanyId(company.company_id);
+    setEditDraft({
+      name: company.name || "",
+      company_email: company.company_email || "",
+      company_phone: company.company_phone || "",
+      company_address: company.company_address || "",
+      business_category: company.business_category || "general",
+      timezone: company.timezone || "",
+      registration_notes: company.registration_notes || "",
+    });
+  };
+
+  const saveCompanyEdit = async (companyId) => {
+    setEditSaving(true);
+    try {
+      await fetchJson(`${API}/companies/${encodeURIComponent(companyId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(editDraft),
+        diagnostic: true,
+      });
+      setEditingCompanyId("");
+      setEditDraft({});
+      showToast(`Updated ${companyId}.`, "success");
+      await load();
+    } catch (e) {
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to update company").message, "error");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const changeCardStatus = async (company, status) => {
+    try {
+      await fetchJson(`${API}/companies/${encodeURIComponent(company.company_id)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ status, notes: company.registration_notes || null, business_category: company.business_category || null }),
+        diagnostic: true,
+      });
+      showToast(`${company.company_id} is now ${status}.`, status === "approved" ? "success" : "warn");
+      await load();
+    } catch (e) {
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to update company status").message, "error");
+    }
+  };
+
+  const toggleCompanyAccess = async (company) => {
+    const disabled = company.access_status === "disabled";
+    if (!disabled && !window.confirm(`Disable access for ${company.company_id}? Company data will be preserved.`)) return;
+    try {
+      await fetchJson(`${API}/companies/${encodeURIComponent(company.company_id)}/${disabled ? "enable" : "disable"}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: disabled ? undefined : JSON.stringify({ reason: "Disabled from Company Manager." }),
+        diagnostic: true,
+      });
+      showToast(`${company.company_id} access ${disabled ? "enabled" : "disabled"}.`, disabled ? "success" : "warn");
+      await load();
+    } catch (e) {
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to change company access").message, "error");
+    }
+  };
+
   const filtered = companies.filter((c) => (filter === "all" ? true : (c.registration_status || "approved") === filter));
 
   const counts = {
@@ -333,12 +406,21 @@ export default function CompanyManagement() {
       {/* TOAST */}
       {toast && <div style={{ ...s.toast, background: toastBg }}>{toast.msg}</div>}
 
-      <div style={s.createPanel}>
+      <button style={s.createBtn} onClick={() => { setCreateError(""); setCreateModalOpen(true); }}>
+        Create Company
+      </button>
+
+      {createModalOpen && (
+        <div style={s.overlay} onClick={() => !creatingCompany && setCreateModalOpen(false)}>
+          <div style={s.modal} onClick={(event) => event.stopPropagation()}>
         <div style={s.createPanelHeader}>
           <div>
             <h2 style={s.createTitle}>Create Company</h2>
             <p style={s.createSubtitle}>Create a company record here, then approve it below when ready.</p>
           </div>
+          <button style={s.closeBtn} onClick={() => !creatingCompany && setCreateModalOpen(false)} aria-label="Close create company modal">
+            ✕
+          </button>
           <button style={s.seedTemplatesBtn} onClick={seedTemplatesForExistingCompanies}>
             Seed Templates for Existing Companies
           </button>
@@ -384,7 +466,9 @@ export default function CompanyManagement() {
             Reset
           </button>
         </div>
-      </div>
+          </div>
+        </div>
+      )}
 
       {/* FILTER TABS */}
       <div style={s.tabs}>
@@ -430,16 +514,44 @@ export default function CompanyManagement() {
               <div key={c.company_id} style={s.card}>
                 <div style={s.cardTop}>
                   <div>
-                    <div style={s.cardName}>{c.name}</div>
+                    {editingCompanyId === c.company_id ? (
+                      <FloatingField
+                        id={`company-manager-edit-name-${c.company_id}`}
+                        label="Company Name"
+                        style={s.createInput}
+                        value={editDraft.name || ""}
+                        onChange={(event) => setEditDraft((current) => ({ ...current, name: event.target.value }))}
+                      />
+                    ) : (
+                      <div style={s.cardName}>{c.name}</div>
+                    )}
                     <code style={s.cardId}>{c.company_id}</code>
                   </div>
-                  <span style={{ ...s.badge, background: sc.bg, color: sc.color, border: `1px solid ${sc.border}` }}>{sc.label}</span>
+                  <select
+                    className="form-select ui-control-sm"
+                    style={{ ...s.statusSelect, background: sc.bg, color: sc.color, border: `1px solid ${sc.border}` }}
+                    value={st}
+                    onChange={(event) => changeCardStatus(c, event.target.value)}
+                    aria-label={`Status for ${c.company_id}`}
+                  >
+                    {Object.entries(STATUS_COLORS).map(([value, meta]) => (
+                      <option key={value} value={value}>{meta.label}</option>
+                    ))}
+                  </select>
                 </div>
 
-                <div style={s.cardCategory}>
-                  <span>{cat.icon}</span>
-                  <span>{cat.label}</span>
-                </div>
+                {editingCompanyId === c.company_id ? (
+                  <div style={s.editGrid}>
+                    <FloatingField id={`company-manager-edit-email-${c.company_id}`} label="Business Email" style={s.createInput} value={editDraft.company_email || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_email: event.target.value }))} />
+                    <FloatingField id={`company-manager-edit-phone-${c.company_id}`} label="Phone Number" style={s.createInput} value={editDraft.company_phone || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_phone: event.target.value }))} />
+                    <FloatingField id={`company-manager-edit-address-${c.company_id}`} label="Business Address" style={s.createInput} value={editDraft.company_address || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_address: event.target.value }))} wrapperStyle={{ gridColumn: "1 / -1" }} />
+                  </div>
+                ) : (
+                  <div style={s.cardCategory}>
+                    <span>{cat.icon}</span>
+                    <span>{cat.label}</span>
+                  </div>
+                )}
 
                 <div style={s.cardMeta}>
                   {c.company_email && <div>✉ {c.company_email}</div>}
@@ -452,9 +564,28 @@ export default function CompanyManagement() {
 
                 {c.registration_notes && <div style={s.cardNotes}>"{c.registration_notes}"</div>}
 
-                <button style={s.reviewBtn} onClick={() => openReview(c)}>
-                  {st === "pending" ? "Review & Decide →" : "Update Status →"}
-                </button>
+                <div style={s.cardActions}>
+                  <button style={s.reviewBtn} onClick={() => openReview(c)}>
+                    {st === "pending" ? "Review & Decide →" : "Details →"}
+                  </button>
+                  {editingCompanyId === c.company_id ? (
+                    <>
+                      <button style={s.createBtn} onClick={() => saveCompanyEdit(c.company_id)} disabled={editSaving}>
+                        {editSaving ? "Saving..." : "Save"}
+                      </button>
+                      <button style={s.createResetBtn} onClick={() => { setEditingCompanyId(""); setEditDraft({}); }} disabled={editSaving}>
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button style={s.createResetBtn} onClick={() => beginCompanyEdit(c)}>Edit</button>
+                      <button style={s.dangerBtn} onClick={() => toggleCompanyAccess(c)}>
+                        {c.access_status === "disabled" ? "Enable" : "Disable"}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -666,6 +797,8 @@ const s = {
     gap: "0",
   },
   cardTop: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem" },
+  statusSelect: { width: "auto", minWidth: "6.5rem", padding: "0.35rem 1.8rem 0.35rem 0.55rem", borderRadius: "9999px", fontSize: "0.75rem", fontWeight: 700 },
+  editGrid: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.65rem", marginBottom: "0.75rem" },
   cardCategory: { display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.8rem", color: "#4f46e5", fontWeight: 600, background: "#eef2ff", padding: "0.2rem 0.6rem", borderRadius: "0.25rem", marginBottom: "0.6rem", width: "fit-content" },
   cardName: { fontWeight: 700, color: "#0f172a", fontSize: "1rem" },
   cardId: { fontSize: "0.8rem", color: "#94a3b8", marginTop: "0.15rem", display: "block" },
@@ -684,6 +817,8 @@ const s = {
     color: "#4f46e5",
     width: "100%",
   },
+  cardActions: { display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "auto" },
+  dangerBtn: { padding: "0.5rem 0.7rem", background: "#fff1f2", color: "#be123c", border: "1px solid #fecdd3", borderRadius: "0.375rem", fontWeight: 700, cursor: "pointer" },
   center: { textAlign: "center", padding: "3rem", color: "#64748b" },
   empty: { textAlign: "center", padding: "3rem", color: "#94a3b8" },
   errorBox: { background: "#fee2e2", color: "#dc2626", padding: "1rem", borderRadius: "0.375rem", marginBottom: "1rem", display: "flex", gap: "1rem", alignItems: "center" },
