@@ -170,6 +170,9 @@ class Company(BaseModel, table=True):
     disabled_at: Optional[datetime] = Field(default=None)
     disabled_by: Optional[str] = Field(default=None)
     disabled_reason: Optional[str] = Field(default=None)
+    subscription_plan: Optional[str] = Field(default="none")
+    subscription_features_json: Optional[str] = Field(default=None)
+    client_portal_enabled: bool = Field(default=False)
 
 
 class UserError(BaseModel, table=True):

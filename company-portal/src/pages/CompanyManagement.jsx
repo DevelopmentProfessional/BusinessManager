@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { fetchJson, getUserFacingError } from "../services/errors";
 import Field_Floating from "../../../Shared/components/fields/Field_Floating";
 import InputText from "../../../Shared/components/Inputs/InputText";
+import InputCheckbox from "../../../Shared/components/Inputs/InputCheckbox";
 
 const normalizeApiBase = (value) => {
   const raw = (value || "/api/v1").trim();
@@ -26,6 +27,16 @@ const BUSINESS_CATEGORIES = [
   { value: "retail", label: "Retail / Store / Inventory", icon: "🛍️" },
   { value: "healthcare", label: "Healthcare / Wellness", icon: "🩺" },
   { value: "general", label: "General / Other", icon: "🏢" },
+];
+
+const SUBSCRIPTION_FEATURES = [
+  { value: "client_portal", label: "Client portal" },
+  { value: "inventory", label: "Inventory" },
+  { value: "sales", label: "Sales" },
+  { value: "schedule", label: "Schedule" },
+  { value: "reports", label: "Reports" },
+  { value: "documents", label: "Documents" },
+  { value: "workflows", label: "Workflows" },
 ];
 
 const getCategoryMeta = (val) => {
@@ -83,6 +94,9 @@ export default function CompanyManagement() {
   const [usersLoading, setUsersLoading] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [credentialSaving, setCredentialSaving] = useState(false);
+  const [subscriptionPlan, setSubscriptionPlan] = useState("none");
+  const [subscriptionFeatures, setSubscriptionFeatures] = useState([]);
+  const [subscriptionSaving, setSubscriptionSaving] = useState(false);
   const [credentialForm, setCredentialForm] = useState({
     username: "",
     password: "",
@@ -225,6 +239,8 @@ export default function CompanyManagement() {
     setSelected(company);
     setNotes(company.registration_notes || "");
     setModalCategory(company.business_category || "salon_spa");
+    setSubscriptionPlan(company.subscription_plan || "none");
+    setSubscriptionFeatures(Array.isArray(company.subscription_features) ? company.subscription_features : []);
     setEditingUser(null);
     setCredentialForm({ username: "", password: "", force_password_reset: false });
     await loadCompanyUsers(company.company_id);
@@ -314,6 +330,30 @@ export default function CompanyManagement() {
       else showToast(getUserFacingError(e, "Failed to update company").message, "error");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveSubscription = async () => {
+    if (!selected) return;
+    setSubscriptionSaving(true);
+    try {
+      await fetchJson(`${API}/companies/${encodeURIComponent(selected.company_id)}/subscription`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          subscription_plan: subscriptionPlan,
+          subscription_features: subscriptionFeatures,
+          client_portal_enabled: subscriptionFeatures.includes("client_portal"),
+        }),
+        diagnostic: true,
+      });
+      showToast(`Updated subscription options for ${selected.company_id}.`, "success");
+      await load();
+    } catch (e) {
+      if (e.status === 401) logout();
+      else showToast(getUserFacingError(e, "Failed to update subscription options").message, "error");
+    } finally {
+      setSubscriptionSaving(false);
     }
   };
 
@@ -644,6 +684,36 @@ export default function CompanyManagement() {
                     <span style={s.modalLabel}>Status</span>
                     <span style={{ ...s.badge, background: sc.bg, color: sc.color, border: `1px solid ${sc.border}` }}>{sc.label}</span>
                   </div>
+                </div>
+
+                <div style={s.userPanel}>
+                  <div style={s.userPanelTitle}>Subscription access</div>
+                  <div className="form-floating mb-2">
+                    <select className="form-select ui-control-sm" value={subscriptionPlan} onChange={(event) => setSubscriptionPlan(event.target.value)} disabled={subscriptionSaving}>
+                      <option value="none">No plan assigned</option>
+                      <option value="starter">Starter</option>
+                      <option value="professional">Professional</option>
+                      <option value="enterprise">Enterprise</option>
+                    </select>
+                    <label>Subscription plan</label>
+                  </div>
+                  <div className="d-flex flex-column gap-1">
+                    {SUBSCRIPTION_FEATURES.map((feature) => (
+                      <label key={feature.value} className="align-items-center d-flex gap-2 small">
+                        <InputCheckbox
+                          checked={subscriptionFeatures.includes(feature.value)}
+                          onChange={(event) => setSubscriptionFeatures((current) => event.target.checked
+                            ? [...new Set([...current, feature.value])]
+                            : current.filter((value) => value !== feature.value))}
+                          disabled={subscriptionSaving}
+                        />
+                        {feature.label}
+                      </label>
+                    ))}
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm mt-2" onClick={saveSubscription} disabled={subscriptionSaving}>
+                    {subscriptionSaving ? "Saving..." : "Save subscription access"}
+                  </button>
                 </div>
 
                 <div style={s.userPanel}>

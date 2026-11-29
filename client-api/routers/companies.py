@@ -72,7 +72,11 @@ def list_companies(
     Pulls both name and logo from the Company table.
     """
     published_ids = _published_company_ids()
-    companies = session.exec(select(Company).where(Company.is_active == True)).all()
+    companies = session.exec(
+        select(Company)
+        .where(Company.is_active == True)
+        .where(Company.client_portal_enabled == True)
+    ).all()
     companies = [company for company in companies if company.company_id in published_ids]
 
     result = [

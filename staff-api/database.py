@@ -83,7 +83,7 @@ engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True, pool_recycl
 
 # ─── 3 SCHEMA VERSION TRACKING ─────────────────────────────────────────────────
 # Bump this string whenever you add a new migration function or required artifact
-CURRENT_SCHEMA_VERSION = "2026.11.29.2"
+CURRENT_SCHEMA_VERSION = "2026.11.29.3"
 
 
 def _required_schema_artifacts_present() -> bool:
@@ -117,6 +117,18 @@ def _required_schema_artifacts_present() -> bool:
             company_disabled_at_column = conn.execute(text(
                 "SELECT 1 FROM information_schema.columns "
                 "WHERE table_schema='public' AND table_name='company' AND column_name='disabled_at'"
+            )).fetchone()
+            company_subscription_plan_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='company' AND column_name='subscription_plan'"
+            )).fetchone()
+            company_subscription_features_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='company' AND column_name='subscription_features_json'"
+            )).fetchone()
+            company_client_portal_enabled_column = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='company' AND column_name='client_portal_enabled'"
             )).fetchone()
             membership_service_id_column = conn.execute(text(
                 "SELECT 1 FROM information_schema.columns "
@@ -338,6 +350,9 @@ def _required_schema_artifacts_present() -> bool:
                 and business_category_column is not None
                 and company_access_status_column is not None
                 and company_disabled_at_column is not None
+                and company_subscription_plan_column is not None
+                and company_subscription_features_column is not None
+                and company_client_portal_enabled_column is not None
                 and membership_service_id_column is not None
                 and client_membership_source_type_column is not None
                 and client_membership_reviewed_at_column is not None
@@ -1831,6 +1846,24 @@ def _ensure_company_registration_columns_if_needed():
                 "ALTER TABLE company ADD COLUMN disabled_reason TEXT DEFAULT NULL"
             ))
             print("  + Added column company.disabled_reason")
+
+        if "subscription_plan" not in existing:
+            conn.execute(text(
+                "ALTER TABLE company ADD COLUMN subscription_plan VARCHAR NOT NULL DEFAULT 'none'"
+            ))
+            print("  + Added column company.subscription_plan")
+
+        if "subscription_features_json" not in existing:
+            conn.execute(text(
+                "ALTER TABLE company ADD COLUMN subscription_features_json TEXT DEFAULT NULL"
+            ))
+            print("  + Added column company.subscription_features_json")
+
+        if "client_portal_enabled" not in existing:
+            conn.execute(text(
+                "ALTER TABLE company ADD COLUMN client_portal_enabled BOOLEAN NOT NULL DEFAULT FALSE"
+            ))
+            print("  + Added column company.client_portal_enabled")
 
 
 def _ensure_client_auth_columns_if_needed():

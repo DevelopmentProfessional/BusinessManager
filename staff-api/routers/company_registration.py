@@ -11,6 +11,7 @@ Endpoints:
 """
 
 import os
+import json
 import secrets
 import logging
 import smtplib
@@ -103,6 +104,9 @@ class CompanyInfo(BaseModel):
     employee_count: Optional[int] = None
     active_subscription_count: int = 0
     pending_subscription_count: int = 0
+    subscription_plan: str = "none"
+    subscription_features: List[str] = []
+    client_portal_enabled: bool = False
 
 
 class CompanyStatusUpdate(BaseModel):
@@ -123,6 +127,23 @@ class CompanyUpdate(BaseModel):
     business_category: Optional[str] = None
     timezone: Optional[str] = None
     registration_notes: Optional[str] = None
+
+
+class CompanySubscriptionUpdate(BaseModel):
+    subscription_plan: str = "none"
+    subscription_features: List[str] = []
+    client_portal_enabled: bool = False
+
+
+SUBSCRIPTION_FEATURES = {
+    "client_portal",
+    "inventory",
+    "sales",
+    "schedule",
+    "reports",
+    "documents",
+    "workflows",
+}
 
 
 class CompanyUserInfo(BaseModel):
@@ -477,6 +498,9 @@ def list_companies(
                 employee_count=len(users),
                 active_subscription_count=sum(1 for item in client_memberships if item.status == "active"),
                 pending_subscription_count=sum(1 for item in client_memberships if item.status == "pending_review"),
+                subscription_plan=getattr(company, "subscription_plan", "none") or "none",
+                subscription_features=_subscription_features(company),
+                client_portal_enabled=bool(getattr(company, "client_portal_enabled", False)),
             ))
         return result
     except Exception as exc:
@@ -534,6 +558,46 @@ def update_company(
         "timezone": company.timezone,
         "registration_notes": company.registration_notes,
         "message": f"Company '{cid}' was updated.",
+    }
+
+
+def _subscription_features(company: Company) -> List[str]:
+    try:
+        value = json.loads(getattr(company, "subscription_features_json", None) or "[]")
+    except (TypeError, ValueError):
+        return []
+    return [item for item in value if isinstance(item, str) and item in SUBSCRIPTION_FEATURES]
+
+
+@router.patch("/companies/{company_id}/subscription")
+def update_company_subscription(
+    company_id: str,
+    body: CompanySubscriptionUpdate,
+    _: str = Depends(require_company_creation_auth),
+    session: Session = Depends(get_session),
+):
+    """Set company feature entitlements without processing payment."""
+    cid = company_id.strip().upper()
+    company = session.exec(select(Company).where(Company.company_id == cid)).first()
+    if not company:
+        raise HTTPException(status_code=404, detail=f"Company '{cid}' not found")
+
+    invalid = sorted(set(body.subscription_features) - SUBSCRIPTION_FEATURES)
+    if invalid:
+        raise HTTPException(status_code=422, detail=f"Unknown subscription features: {', '.join(invalid)}")
+
+    features = sorted(set(body.subscription_features))
+    company.subscription_plan = body.subscription_plan.strip() or "none"
+    company.subscription_features_json = json.dumps(features)
+    company.client_portal_enabled = body.client_portal_enabled and "client_portal" in features
+    session.add(company)
+    session.commit()
+    return {
+        "ok": True,
+        "company_id": cid,
+        "subscription_plan": company.subscription_plan,
+        "subscription_features": features,
+        "client_portal_enabled": company.client_portal_enabled,
     }
 
 

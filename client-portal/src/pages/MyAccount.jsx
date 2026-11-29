@@ -8,6 +8,7 @@ import { UserCircleIcon, StarIcon, ArrowRightOnRectangleIcon } from '@heroicons/
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid'
 import { authAPI, subscriptionsAPI } from '../services/api'
 import useStore from '../store/useStore'
+import Button_App from '../../../Shared/components/buttons/Button_App'
 
 const TIER_CONFIG = {
   none:     { label: 'Member',   bg: '#f3f4f6', color: '#6b7280', star: false },
@@ -210,14 +211,14 @@ export default function MyAccount() {
                       </option>
                     ))}
                   </select>
-                  <button
+                  <Button_App
                     type="button"
+                    label={subscriptionRequesting ? 'Sending…' : 'Request'}
+                    showLabel
                     disabled={!selectedSubscriptionId || subscriptionRequesting}
                     onClick={requestSubscription}
-                    style={{ padding: '9px 12px', border: 0, borderRadius: '0.6rem', color: '#fff', background: '#4f46e5', fontWeight: 700 }}
-                  >
-                    {subscriptionRequesting ? 'Sending…' : 'Request'}
-                  </button>
+                    variant="primary"
+                  />
                 </div>
               </div>
             )}
@@ -274,19 +275,7 @@ export default function MyAccount() {
               </Field>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  style={{
-                    padding: '9px 20px', background: saving ? '#a5b4fc' : '#4f46e5',
-                    color: '#fff', border: 'none', borderRadius: '0.6rem',
-                    fontWeight: 600, fontSize: '0.85rem',
-                    cursor: saving ? 'not-allowed' : 'pointer',
-                    transition: 'background 0.15s',
-                  }}
-                >
-                  {saving ? 'Saving…' : 'Save Changes'}
-                </button>
+                <Button_App type="submit" label={saving ? 'Saving…' : 'Save Changes'} showLabel disabled={saving} variant="primary" />
               </div>
             </form>
           </div>
