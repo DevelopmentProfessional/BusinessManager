@@ -778,47 +778,58 @@ export default function Form_Service({ service, initialName = "", onSubmit, onCa
                       </select>
                       <label htmlFor="sale_type">Sale type</label>
                     </div>
-                    {formData.sale_type === "subscription" && (
-                      <div className="border rounded p-2">
-                        <div className="small fw-semibold mb-2">Subscription schedule</div>
-                        <div className="row g-2">
-                          <div className="col-6">
-                            <label className="form-label small" htmlFor="subscription_interval_count">Repeats every</label>
-                            <InputNumber id="subscription_interval_count" name="subscription_interval_count" min="1" value={formData.subscription_interval_count} onChange={handleChange} className="form-control ui-control-sm" />
-                          </div>
-                          <div className="col-6">
-                            <label className="form-label small" htmlFor="subscription_interval_unit">Interval</label>
-                            <select id="subscription_interval_unit" name="subscription_interval_unit" className="form-select ui-control-sm" value={formData.subscription_interval_unit} onChange={handleChange}>
-                              <option value="day">Day(s)</option>
-                              <option value="week">Week(s)</option>
-                              <option value="month">Month(s)</option>
-                              <option value="year">Year(s)</option>
-                            </select>
-                          </div>
-                          <div className="col-6">
-                            <label className="form-label small" htmlFor="subscription_duration_count">Duration count</label>
-                            <InputNumber id="subscription_duration_count" name="subscription_duration_count" min="1" value={formData.subscription_duration_count} onChange={handleChange} className="form-control ui-control-sm" placeholder="Optional" />
-                          </div>
-                          <div className="col-6">
-                            <label className="form-label small" htmlFor="subscription_duration_unit">Duration unit</label>
-                            <select id="subscription_duration_unit" name="subscription_duration_unit" className="form-select ui-control-sm" value={formData.subscription_duration_unit} onChange={handleChange}>
-                              <option value="days">Days</option>
-                              <option value="weeks">Weeks</option>
-                              <option value="months">Months</option>
-                              <option value="years">Years</option>
-                            </select>
-                          </div>
-                        </div>
-                        <label className="form-label small mt-2" htmlFor="renewal_mode">Renewal workflow</label>
-                        <select id="renewal_mode" name="renewal_mode" className="form-select ui-control-sm" value={formData.renewal_mode} onChange={handleChange}>
-                          <option value="manual">Manual</option>
-                          <option value="staff_review">Staff review</option>
-                          <option value="future_automatic">Future automatic (not active)</option>
-                        </select>
-                      </div>
-                    )}
                   </div>
                 </div>
+
+                {formData.sale_type === "subscription" && (
+                  <div className="border rounded p-2 mb-2 w-100">
+                    <div className="small fw-semibold mb-2">Subscription schedule</div>
+                    <div className="row g-2">
+                      <div className="col-6 col-md-3">
+                        <div className="form-floating">
+                          <InputNumber id="subscription_interval_count" name="subscription_interval_count" min="1" value={formData.subscription_interval_count} onChange={handleChange} placeholder="1" />
+                          <label htmlFor="subscription_interval_count">Repeats every</label>
+                        </div>
+                      </div>
+                      <div className="col-6 col-md-3">
+                        <div className="form-floating">
+                          <select id="subscription_interval_unit" name="subscription_interval_unit" className="form-select ui-control-sm" value={formData.subscription_interval_unit} onChange={handleChange}>
+                            <option value="day">Day(s)</option>
+                            <option value="week">Week(s)</option>
+                            <option value="month">Month(s)</option>
+                            <option value="year">Year(s)</option>
+                          </select>
+                          <label htmlFor="subscription_interval_unit">Interval</label>
+                        </div>
+                      </div>
+                      <div className="col-6 col-md-3">
+                        <div className="form-floating">
+                          <InputNumber id="subscription_duration_count" name="subscription_duration_count" min="1" value={formData.subscription_duration_count} onChange={handleChange} placeholder="Optional" />
+                          <label htmlFor="subscription_duration_count">Duration count</label>
+                        </div>
+                      </div>
+                      <div className="col-6 col-md-3">
+                        <div className="form-floating">
+                          <select id="subscription_duration_unit" name="subscription_duration_unit" className="form-select ui-control-sm" value={formData.subscription_duration_unit} onChange={handleChange}>
+                            <option value="days">Days</option>
+                            <option value="weeks">Weeks</option>
+                            <option value="months">Months</option>
+                            <option value="years">Years</option>
+                          </select>
+                          <label htmlFor="subscription_duration_unit">Duration unit</label>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="form-floating mt-2">
+                      <select id="renewal_mode" name="renewal_mode" className="form-select ui-control-sm" value={formData.renewal_mode} onChange={handleChange}>
+                        <option value="manual">Manual</option>
+                        <option value="staff_review">Staff review</option>
+                        <option value="future_automatic">Future automatic (not active)</option>
+                      </select>
+                      <label htmlFor="renewal_mode">Renewal workflow</label>
+                    </div>
+                  </div>
+                )}
 
                 {/* Description at the bottom */}
                 <div className="form-floating ui-form-floating-mb2">
