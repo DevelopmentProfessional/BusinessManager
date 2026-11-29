@@ -23,6 +23,7 @@ from sqlmodel import Session, select, text
 from pydantic import BaseModel
 from typing import List, Optional
 from uuid import UUID
+from datetime import datetime
 import bcrypt
 
 try:
@@ -95,6 +96,10 @@ class CompanyInfo(BaseModel):
     is_active: bool
     registration_status: Optional[str] = "approved"
     registration_notes: Optional[str] = None
+    access_status: str = "active"
+    disabled_at: Optional[datetime] = None
+    disabled_by: Optional[str] = None
+    disabled_reason: Optional[str] = None
     employee_count: Optional[int] = None
 
 
@@ -102,6 +107,10 @@ class CompanyStatusUpdate(BaseModel):
     status: Optional[str] = None           # "approved" | "denied"
     notes: Optional[str] = None
     business_category: Optional[str] = None
+
+
+class CompanyAccessUpdate(BaseModel):
+    reason: Optional[str] = None
 
 
 class CompanyUserInfo(BaseModel):
@@ -446,6 +455,10 @@ def list_companies(
                 is_active=company.is_active,
                 registration_status=getattr(company, "registration_status", "approved"),
                 registration_notes=getattr(company, "registration_notes", None),
+                access_status=getattr(company, "access_status", "active"),
+                disabled_at=getattr(company, "disabled_at", None),
+                disabled_by=getattr(company, "disabled_by", None),
+                disabled_reason=getattr(company, "disabled_reason", None),
                 employee_count=len(users),
             ))
         return result
@@ -582,6 +595,69 @@ def update_company_status(
         "registration_status": company.registration_status,
         "is_active": company.is_active,
         "message": f"Company '{company.company_id}' has been updated ({status_label}).",
+    }
+
+
+@router.post("/companies/{company_id}/disable")
+def disable_company(
+    company_id: str,
+    body: CompanyAccessUpdate,
+    request: Request,
+    admin_username: str = Depends(require_company_creation_auth),
+    session: Session = Depends(get_session),
+):
+    """Disable company access without deleting company data."""
+    cid = company_id.strip().upper()
+    company = session.exec(select(Company).where(Company.company_id == cid)).first()
+    if not company:
+        raise HTTPException(status_code=404, detail=f"Company '{cid}' not found")
+
+    company.access_status = "disabled"
+    company.is_active = False
+    company.disabled_at = datetime.utcnow()
+    company.disabled_by = admin_username
+    company.disabled_reason = (body.reason or "").strip() or None
+    session.add(company)
+    session.commit()
+    session.refresh(company)
+    return {
+        "ok": True,
+        "company_id": cid,
+        "access_status": company.access_status,
+        "is_active": company.is_active,
+        "message": f"Company '{cid}' access has been disabled.",
+    }
+
+
+@router.post("/companies/{company_id}/enable")
+def enable_company(
+    company_id: str,
+    request: Request,
+    _: str = Depends(require_company_creation_auth),
+    session: Session = Depends(get_session),
+):
+    """Re-enable an approved company without changing its stored data."""
+    cid = company_id.strip().upper()
+    company = session.exec(select(Company).where(Company.company_id == cid)).first()
+    if not company:
+        raise HTTPException(status_code=404, detail=f"Company '{cid}' not found")
+    if (company.registration_status or "approved") != "approved":
+        raise HTTPException(status_code=409, detail="Only approved companies can be enabled.")
+
+    company.access_status = "active"
+    company.is_active = True
+    company.disabled_at = None
+    company.disabled_by = None
+    company.disabled_reason = None
+    session.add(company)
+    session.commit()
+    session.refresh(company)
+    return {
+        "ok": True,
+        "company_id": cid,
+        "access_status": company.access_status,
+        "is_active": company.is_active,
+        "message": f"Company '{cid}' access has been enabled.",
     }
 
 

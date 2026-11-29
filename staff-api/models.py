@@ -166,6 +166,10 @@ class Company(BaseModel, table=True):
     is_active: bool = Field(default=True)
     registration_status: Optional[str] = Field(default="approved")  # pending | approved | denied
     registration_notes: Optional[str] = Field(default=None)
+    access_status: str = Field(default="active")  # active | disabled
+    disabled_at: Optional[datetime] = Field(default=None)
+    disabled_by: Optional[str] = Field(default=None)
+    disabled_reason: Optional[str] = Field(default=None)
 
 
 class UserError(BaseModel, table=True):

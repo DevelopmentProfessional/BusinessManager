@@ -1772,6 +1772,31 @@ def _ensure_company_registration_columns_if_needed():
             ))
             print("  + Added column company.business_category")
 
+        if "access_status" not in existing:
+            conn.execute(text(
+                "ALTER TABLE company "
+                "ADD COLUMN access_status VARCHAR NOT NULL DEFAULT 'active'"
+            ))
+            print("  + Added column company.access_status")
+
+        if "disabled_at" not in existing:
+            conn.execute(text(
+                "ALTER TABLE company ADD COLUMN disabled_at TIMESTAMP DEFAULT NULL"
+            ))
+            print("  + Added column company.disabled_at")
+
+        if "disabled_by" not in existing:
+            conn.execute(text(
+                "ALTER TABLE company ADD COLUMN disabled_by VARCHAR DEFAULT NULL"
+            ))
+            print("  + Added column company.disabled_by")
+
+        if "disabled_reason" not in existing:
+            conn.execute(text(
+                "ALTER TABLE company ADD COLUMN disabled_reason TEXT DEFAULT NULL"
+            ))
+            print("  + Added column company.disabled_reason")
+
 
 def _ensure_client_auth_columns_if_needed():
     """Add client portal / auth columns expected by Client ORM (email_verified, password_hash, etc.)."""

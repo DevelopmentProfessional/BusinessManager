@@ -28,6 +28,7 @@ import auth as auth_utils
 from database import get_session
 from models import (
     Client,
+    Company,
     ClientLogin,
     ClientPublicRead,
     ClientRegister,
@@ -156,6 +157,15 @@ def login(
             Client.company_id == body.company_id,
         )
     ).first()
+
+    company = session.exec(
+        select(Company).where(Company.company_id == body.company_id)
+    ).first()
+    if not company or not company.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Company access is unavailable.",
+        )
 
     if not client:
         raise HTTPException(

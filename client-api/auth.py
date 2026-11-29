@@ -16,7 +16,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlmodel import Session, select
 from database import get_session
-from models import Client
+from models import Client, Company
 
 # ── Config ─────────────────────────────────────────────────────────────────────
 SECRET_KEY = os.getenv("CLIENT_JWT_SECRET")
@@ -94,6 +94,9 @@ def get_current_client(
     client = session.get(Client, client_id)
     if not client:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Client not found.")
+    company = session.exec(select(Company).where(Company.company_id == client.company_id)).first()
+    if company and not company.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Company access is disabled.")
     if not client.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Client account is inactive.")
     issued_at = payload.get("iat")

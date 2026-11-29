@@ -58,7 +58,7 @@ from models import (
     UserPermissionUpdate, UserPermissionRead, LoginRequest, LoginResponse,
     PasswordResetRequest, PasswordChangeRequest, UserRole, PermissionType,
     Role, RolePermission, RoleCreate, RoleUpdate, RoleRead, RolePermissionCreate, RolePermissionRead,
-    Attendance, AttendanceRead, AttendanceStatusRead
+    Attendance, AttendanceRead, AttendanceStatusRead, Company
 )
 
 # ─── [2] JWT CONFIGURATION AND HELPERS ────────────────────────────────────────
@@ -167,6 +167,21 @@ def get_current_user(
             detail="User not found",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if user.company_id and user.company_id != "DEFAULT":
+        company = session.exec(
+            select(Company).where(Company.company_id == user.company_id)
+        ).first()
+        if company and (
+            not company.is_active
+            or getattr(company, "access_status", "active") != "active"
+            or (company.registration_status or "approved") != "approved"
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Company access is disabled",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
     
     if not user.is_active:
         raise HTTPException(
@@ -376,6 +391,20 @@ def login(login_data: LoginRequest, session: Session = Depends(get_session)):
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Invalid Credentials"
                 )
+
+    if user.company_id and user.company_id != "DEFAULT":
+                company = session.exec(
+                    select(Company).where(Company.company_id == user.company_id)
+                ).first()
+                if company and (
+                    not company.is_active
+                    or getattr(company, "access_status", "active") != "active"
+                    or (company.registration_status or "approved") != "approved"
+                ):
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Company access is disabled",
+                    )
     else:
         user = session.exec(
             select(User).where(
