@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const python = resolve(root, ".venv", "Scripts", "python.exe");
+const companyApiUrl = process.env.COMPANY_MANAGER_API_URL || "http://localhost:8002/api/v1";
+const useRemoteCompanyApi = /^https?:\/\//.test(companyApiUrl) && !companyApiUrl.includes("localhost");
 const baseEnv = { ...process.env };
 for (const envPath of [resolve(root, ".env"), resolve(root, "staff-api", ".env"), resolve(root, "client-api", ".env")]) {
   if (!existsSync(envPath)) continue;
@@ -33,7 +35,10 @@ const commands = {
 const selectedCommands = [];
 if (selection.has("1")) selectedCommands.push("staffApi", "staffPortal");
 if (selection.has("2")) selectedCommands.push("clientApi", "clientPortal");
-if (selection.has("3")) selectedCommands.push("companyApi", "companyPortal");
+if (selection.has("3")) {
+  if (!useRemoteCompanyApi) selectedCommands.push("companyApi");
+  selectedCommands.push("companyPortal");
+}
 
 if (selectedCommands.length === 0) {
   console.error("Choose one or more targets: 1=Staff, 2=Client, 3=Company. Example: npm run dev 13");
@@ -43,7 +48,7 @@ if (selectedCommands.length === 0) {
 const envFor = (name) => {
   const env = { ...baseEnv };
   if (name === "clientPortal") env.VITE_CLIENT_API_URL = "http://localhost:8001/api/client";
-  if (name === "companyPortal") env.VITE_API_URL = "http://localhost:8002/api/v1";
+  if (name === "companyPortal") env.VITE_API_URL = companyApiUrl;
   return env;
 };
 
@@ -64,7 +69,10 @@ const start = (name) => {
 console.log("Selected local applications:");
 if (selection.has("1")) console.log(`Staff   : https://${lanAddress}:5173  (localhost: https://localhost:5173)`);
 if (selection.has("2")) console.log(`Client  : http://${lanAddress}:5174   (localhost: http://localhost:5174)`);
-if (selection.has("3")) console.log(`Company : http://${lanAddress}:5175   (localhost: http://localhost:5175)`);
+if (selection.has("3")) {
+  console.log(`Company : http://${lanAddress}:5175   (localhost: http://localhost:5175)`);
+  console.log(`          API: ${companyApiUrl}${useRemoteCompanyApi ? " (remote)" : " (local)"}`);
+}
 console.log("");
 
 for (const name of selectedCommands) start(name);
