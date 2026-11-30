@@ -9,3 +9,4 @@ psycopg[binary]==3.2.13
 slowapi==0.1.9
 stripe==7.9.0
 email-validator==2.1.0
+boto3>=1.34,<2

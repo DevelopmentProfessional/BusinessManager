@@ -208,6 +208,8 @@ export const companiesAPI = {
 // ── Auth ─────────────────────────────────────────────────────────────────────
 export const authAPI = {
   register: (data) => api.post("/auth/register", data).then((r) => r.data),
+  requestAccountClaim: (data) => api.post("/auth/claim-account", data).then((r) => r.data),
+  confirmAccountClaim: (data) => api.post("/auth/claim-account/verify", data).then((r) => r.data),
   login: (data) => api.post("/auth/login", data).then((r) => r.data),
   requestPasswordReset: (data) => api.post("/auth/request-password-reset", data).then((r) => r.data),
   resetPassword: (data) => api.post("/auth/reset-password", data).then((r) => r.data),

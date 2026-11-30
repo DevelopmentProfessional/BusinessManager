@@ -79,6 +79,11 @@ from service_task_automation import (
     normalize_service_task_automation,
     sync_service_automation_tasks,
 )
+from service_appointments import (
+    consume_schedule_service_resources,
+    release_schedule_assets,
+    reserve_schedule_assets,
+)
 
 # ─── [2] CONSTANTS ─────────────────────────────────────────────────────────────
 # Upload dir for document file cleanup on delete (used when table is "document")
@@ -262,16 +267,17 @@ def _sale_is_paid(session: Session, sale_transaction_id) -> bool:
     return bool(getattr(sale, "paid_at", None)) if sale else False
 
 
-def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -> None:
+def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -> list[dict]:
     sale = session.get(SaleTransaction, sale_transaction_id)
     if not sale or getattr(sale, "inventory_consumed_at", None):
-        return
+        return []
 
     items = session.exec(
         sql_select(SaleTransactionItem).where(SaleTransactionItem.sale_transaction_id == sale_transaction_id)
     ).all()
     deductions: Dict[UUID, float] = {}
     feature_deductions = []
+    low_stock_warnings = []
 
     def add_deduction(inventory_id, quantity):
         if not inventory_id or quantity <= 0:
@@ -281,7 +287,10 @@ def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -
 
     def add_product_resources(product_id, units_sold):
         resource_links = session.exec(
-            sql_select(ProductResource).where(ProductResource.inventory_id == product_id)
+            sql_select(ProductResource).where(
+                ProductResource.inventory_id == product_id,
+                ProductResource.company_id == sale.company_id,
+            )
         ).all()
         for resource_link in resource_links:
             add_deduction(
@@ -291,7 +300,10 @@ def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -
 
     def add_service_resources(service_id, units_sold):
         resource_links = session.exec(
-            sql_select(ServiceResource).where(ServiceResource.service_id == service_id)
+            sql_select(ServiceResource).where(
+                ServiceResource.service_id == service_id,
+                ServiceResource.company_id == sale.company_id,
+            )
         ).all()
         for resource_link in resource_links:
             rate = (
@@ -344,7 +356,16 @@ def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -
                     add_product_resources(component.component_id, units)
 
         elif item_type == "service":
-            if item_id:
+            has_schedule_consumption = False
+            if getattr(sale, "schedule_id", None):
+                has_schedule_consumption = session.exec(
+                    sql_select(InventoryCostConsumption.id).where(
+                        InventoryCostConsumption.reference_type == "service_schedule",
+                        InventoryCostConsumption.reference_id == sale.schedule_id,
+                        InventoryCostConsumption.company_id == sale.company_id,
+                    )
+                ).first() is not None
+            if item_id and not has_schedule_consumption:
                 add_service_resources(item_id, qty_sold)
             try:
                 options = json.loads(getattr(sale_item, "options_json", None) or "[]")
@@ -367,6 +388,7 @@ def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -
     for inventory_id, quantity in deductions.items():
         inventory = session.get(Inventory, inventory_id)
         if inventory is not None:
+            quantity_before = float(getattr(inventory, "quantity", 0) or 0)
             consume_inventory_fifo(
                 session,
                 inventory,
@@ -375,6 +397,26 @@ def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -
                 sale.id,
                 sale.company_id,
             )
+            min_stock_level = getattr(inventory, "min_stock_level", None)
+            if min_stock_level is not None and inventory.quantity <= min_stock_level:
+                warning = {
+                    "inventory_id": str(inventory.id),
+                    "name": inventory.name,
+                    "quantity": inventory.quantity,
+                    "min_stock_level": min_stock_level,
+                }
+                low_stock_warnings.append(warning)
+                logger.warning(
+                    "Sale inventory consumption left stock below its minimum level",
+                    extra={
+                        "company_id": sale.company_id,
+                        "quantity_before": quantity_before,
+                        "inventory_id": warning["inventory_id"],
+                        "inventory_name": warning["name"],
+                        "quantity": warning["quantity"],
+                        "min_stock_level": warning["min_stock_level"],
+                    },
+                )
 
     for inventory_id, options, quantity in feature_deductions:
         combination_key = "|".join(sorted(
@@ -434,6 +476,18 @@ def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -
 
     sale.inventory_consumed_at = datetime.utcnow()
     session.add(sale)
+    return low_stock_warnings
+
+
+def _apply_schedule_execution(session: Session, schedule: Schedule, company_id: str) -> list[dict]:
+    if str(schedule.status or "").lower() in {"scheduled", "confirmed"}:
+        reserve_schedule_assets(session, schedule, company_id)
+        return []
+
+    release_schedule_assets(session, schedule.id)
+    if str(schedule.status or "").lower() == "completed":
+        return consume_schedule_service_resources(session, schedule, company_id)
+    return []
 
 
 def _get_company_stripe_settings(session: Session, company_id: str | None) -> dict:
@@ -1577,6 +1631,7 @@ async def insert_with_file(
     try:
         session.flush()
         if isinstance(record, Schedule):
+            _apply_schedule_execution(session, record, current_user.company_id or "")
             sync_service_automation_tasks(
                 session,
                 record,
@@ -1711,7 +1766,7 @@ def finalize_sale_inventory(
         raise HTTPException(status_code=409, detail="Inventory can only be consumed for a paid sale.")
 
     try:
-        _consume_sale_transaction_inventory(session, sale_id)
+        low_stock_warnings = _consume_sale_transaction_inventory(session, sale_id)
         session.commit()
     except Exception as exc:
         session.rollback()
@@ -1722,6 +1777,7 @@ def finalize_sale_inventory(
     return {
         "sale_transaction_id": str(sale.id),
         "inventory_consumed_at": sale.inventory_consumed_at,
+        "low_stock_warnings": low_stock_warnings,
     }
 
 
@@ -1900,7 +1956,11 @@ async def insert(
             ).order_by(SaleTransaction.created_at)
         ).first()
         if existing_sale:
-            existing_is_paid = bool(schedule.is_paid or existing_sale.paid_at or str(existing_sale.payment_method or "").lower() == "cash")
+            existing_is_paid = bool(
+                getattr(schedule, "is_paid", False)
+                or existing_sale.paid_at
+                or str(existing_sale.payment_method or "").lower() == "cash"
+            )
             if not existing_is_paid:
                 session.rollback()
                 raise HTTPException(status_code=409, detail="Payment is already in progress for this appointment")
@@ -1955,6 +2015,7 @@ async def insert(
     try:
         session.flush()
         if isinstance(record, Schedule):
+            _apply_schedule_execution(session, record, current_user.company_id or "")
             sync_service_automation_tasks(
                 session,
                 record,
@@ -2054,6 +2115,8 @@ async def update_by_id(
         )
 
     stmt = sql_select(model_class).where(getattr(model_class, "id") == record_id)
+    if model_class is Schedule:
+        stmt = stmt.with_for_update()
     if table_name.lower() not in SYSTEM_TABLES and hasattr(model_class, 'company_id'):
         if not current_user.company_id:
             raise HTTPException(status_code=404, detail=f"Record not found in {table_name}")
@@ -2136,7 +2199,13 @@ async def update_by_id(
         from datetime import datetime
         record.updated_at = datetime.utcnow()
 
+    low_stock_warnings = []
     if isinstance(record, Schedule):
+        low_stock_warnings = _apply_schedule_execution(
+            session,
+            record,
+            current_user.company_id or "",
+        )
         sync_service_automation_tasks(
             session,
             record,
@@ -2174,7 +2243,10 @@ async def update_by_id(
     )
     session.commit()
 
-    return _serialize_record(record, table_name, session)
+    result = _serialize_record(record, table_name, session)
+    if low_stock_warnings:
+        result["low_stock_warnings"] = low_stock_warnings
+    return result
 
 
 # ─── [10] SPECIAL ENDPOINTS ───────────────────────────────────────────────────
@@ -2502,6 +2574,8 @@ async def update(
         conditions.append(col_attr == value)
 
     stmt = stmt.where(and_(*conditions))
+    if model_class is Schedule:
+        stmt = stmt.with_for_update()
     if table_name.lower() not in SYSTEM_TABLES and hasattr(model_class, 'company_id'):
         if not current_user.company_id:
             raise HTTPException(status_code=404, detail=f"Record not found in {table_name}")
@@ -2525,6 +2599,7 @@ async def update(
         if not records:
             raise HTTPException(status_code=404, detail=f"No matching records found in {table_name}")
 
+        low_stock_warnings = []
         for record in records:
             _reset_contact_verification_if_email_changed(record, record_data)
             was_cancelled = isinstance(record, Schedule) and str(record.status or "").lower() == "cancelled"
@@ -2533,6 +2608,9 @@ async def update(
                     setattr(record, key, value)
             session.add(record)
             if isinstance(record, Schedule):
+                low_stock_warnings.extend(
+                    _apply_schedule_execution(session, record, current_user.company_id or "")
+                )
                 sync_service_automation_tasks(
                     session,
                     record,
@@ -2541,7 +2619,7 @@ async def update(
                 )
 
         session.commit()
-        return {"count": len(records)}
+        return {"count": len(records), "low_stock_warnings": low_stock_warnings}
 
     record = session.exec(stmt).first()
     if not record:
@@ -2553,7 +2631,13 @@ async def update(
         if hasattr(record, key) and key not in ["id", "created_at", "updated_at", "company_id"]:
             setattr(record, key, value)
 
+    low_stock_warnings = []
     if isinstance(record, Schedule):
+        low_stock_warnings = _apply_schedule_execution(
+            session,
+            record,
+            current_user.company_id or "",
+        )
         sync_service_automation_tasks(
             session,
             record,
@@ -2564,7 +2648,10 @@ async def update(
     session.add(record)
     session.commit()
     session.refresh(record)
-    return _serialize_record(record, table_name, session)
+    result = _serialize_record(record, table_name, session)
+    if low_stock_warnings:
+        result["low_stock_warnings"] = low_stock_warnings
+    return result
 
 # ─── [12] DELETE ENDPOINT ──────────────────────────────────────────────────────
 
@@ -2749,6 +2836,7 @@ async def delete_by_id(
     if isinstance(record, Schedule):
         original_status = record.status
         record.status = "cancelled"
+        release_schedule_assets(session, record.id)
         sync_service_automation_tasks(session, record, current_user.company_id or "")
         record.status = original_status
 

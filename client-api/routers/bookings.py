@@ -134,6 +134,7 @@ def _check_assets_available(
     slot_start: datetime,
     slot_end: datetime,
     session: Session,
+    exclude_schedule_id: UUID | None = None,
 ) -> bool:
     """Return True if all required asset types have at least one free unit."""
     sa_rows = session.exec(
@@ -150,10 +151,15 @@ def _check_assets_available(
         select(Schedule).where(
             Schedule.company_id == company_id,
             Schedule.status.in_(["scheduled", "confirmed"]),
+            Schedule.id != exclude_schedule_id if exclude_schedule_id else True,
         )
     ).all()
 
     for sa in sa_rows:
+        asset_slot_end = slot_start + timedelta(
+            minutes=sa.asset_duration_minutes
+            or (slot_end - slot_start).total_seconds() / 60
+        )
         units = session.exec(
             select(AssetUnit).where(
                 AssetUnit.inventory_id == sa.inventory_id,
@@ -167,22 +173,152 @@ def _check_assets_available(
             continue
         has_free = False
         for unit in units:
-            if unit.state not in ("available", "arriving_soon"):
+            if unit.state not in ("available", "in_use"):
                 continue
             if unit.schedule_id is None:
-                has_free = True
-                break
+                if unit.state == "available":
+                    has_free = True
+                    break
+                continue
             linked = next((s for s in existing if str(s.id) == str(unit.schedule_id)), None)
             if not linked:
                 has_free = True
                 break
-            s_end = linked.appointment_date + timedelta(minutes=linked.duration_minutes or 60)
-            if not (slot_start < s_end and slot_end > linked.appointment_date):
+            linked_asset = session.exec(
+                select(ServiceAsset).where(
+                    ServiceAsset.service_id == linked.service_id,
+                    ServiceAsset.inventory_id == sa.inventory_id,
+                    ServiceAsset.company_id == company_id,
+                )
+            ).first()
+            occupied_end = linked.appointment_date + timedelta(
+                minutes=(linked_asset.asset_duration_minutes if linked_asset else None)
+                or linked.duration_minutes
+                or 60
+            )
+            if not (slot_start < occupied_end and asset_slot_end > linked.appointment_date):
                 has_free = True
                 break
         if not has_free:
             return False
     return True
+
+
+def _reserve_assets_for_schedule(schedule: Schedule, company_id: str, session: Session) -> None:
+    """Lock one available physical unit for each service asset requirement."""
+    if str(schedule.status or "").lower() not in ("scheduled", "confirmed") or not schedule.service_id:
+        _release_schedule_assets(schedule.id, session)
+        return
+
+    requirements = session.exec(
+        select(ServiceAsset).where(
+            ServiceAsset.service_id == schedule.service_id,
+            ServiceAsset.company_id == company_id,
+        )
+    ).all()
+    by_inventory = {}
+    for requirement in requirements:
+        by_inventory.setdefault(requirement.inventory_id, []).append(requirement)
+
+    active_schedules = session.exec(
+        select(Schedule).where(
+            Schedule.company_id == company_id,
+            Schedule.status.in_(["scheduled", "confirmed"]),
+            Schedule.id != schedule.id,
+        )
+    ).all()
+    assignments = []
+    for inventory_id, needed in by_inventory.items():
+        units = session.exec(
+            select(AssetUnit)
+            .where(
+                AssetUnit.inventory_id == inventory_id,
+                AssetUnit.company_id == company_id,
+            )
+            .order_by(AssetUnit.created_at, AssetUnit.id)
+            .with_for_update()
+        ).all()
+        if not units:
+            continue
+
+        linked_requirements = session.exec(
+            select(ServiceAsset).where(
+                ServiceAsset.inventory_id == inventory_id,
+                ServiceAsset.company_id == company_id,
+            )
+        ).all()
+        requirements_by_service = {}
+        for requirement in linked_requirements:
+            requirements_by_service.setdefault(requirement.service_id, []).append(requirement)
+
+        blocked_ids = set()
+        unassigned_overlap_count = 0
+        current_start = schedule.appointment_date
+        current_end = max(
+            current_start + timedelta(
+                minutes=req.asset_duration_minutes or schedule.duration_minutes or 60
+            )
+            for req in needed
+        )
+        for other in active_schedules:
+            other_reqs = requirements_by_service.get(other.service_id, [])
+            overlapping = [
+                req for req in other_reqs
+                if current_start < other.appointment_date + timedelta(
+                    minutes=req.asset_duration_minutes or other.duration_minutes or 60
+                )
+                and current_end > other.appointment_date
+            ]
+            if overlapping:
+                blocked_ids.add(other.id)
+                assigned = sum(1 for unit in units if unit.schedule_id == other.id)
+                unassigned_overlap_count += max(0, len(overlapping) - assigned)
+
+        candidates = [
+            unit for unit in units
+            if unit.state not in ("maintenance", "arriving_soon")
+            and not (unit.state == "in_use" and unit.schedule_id is None)
+            and unit.schedule_id not in blocked_ids
+        ]
+        candidates.sort(
+            key=lambda unit: (
+                unit.schedule_id != schedule.id,
+                unit.created_at or datetime.min,
+                str(unit.id),
+            )
+        )
+        if len(candidates) < len(needed) + unassigned_overlap_count:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Required equipment is unavailable for this time slot.",
+            )
+        assignments.extend(candidates[unassigned_overlap_count : unassigned_overlap_count + len(needed)])
+
+    assignment_ids = {unit.id for unit in assignments}
+    existing = session.exec(
+        select(AssetUnit).where(AssetUnit.schedule_id == schedule.id)
+    ).all()
+    for unit in existing:
+        if unit.id not in assignment_ids:
+            unit.schedule_id = None
+            if unit.state == "in_use":
+                unit.state = "available"
+            session.add(unit)
+    for unit in assignments:
+        unit.schedule_id = schedule.id
+        unit.state = "in_use"
+        session.add(unit)
+
+
+def _release_schedule_assets(schedule_id: UUID, session: Session) -> None:
+    units = session.exec(
+        select(AssetUnit).where(AssetUnit.schedule_id == schedule_id)
+    ).all()
+    for unit in units:
+        unit.schedule_id = None
+        if unit.state == "in_use":
+            unit.state = "available"
+        session.add(unit)
 
 
 def _booking_to_read(b: ClientBooking) -> BookingRead:
@@ -261,7 +397,9 @@ def create_booking(
             detail="No available employees for this time slot. Please choose another time.",
         )
 
-    if not _check_assets_available(service_id, company_id, slot_start, slot_end, session):
+    if not _check_assets_available(
+        service_id, company_id, slot_start, slot_end, session
+    ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Required equipment is unavailable for this time slot.",
@@ -328,8 +466,13 @@ def create_booking(
 
         booking.schedule_id = schedule.id
         session.add(booking)
+        if sched_status in ("scheduled", "confirmed"):
+            _reserve_assets_for_schedule(schedule, company_id, session)
         session.commit()
         session.refresh(booking)
+    except HTTPException:
+        session.rollback()
+        raise
     except Exception:
         logger.exception("Failed to create client booking and linked schedule for client %s", current_client.id)
         session.rollback()
@@ -435,6 +578,7 @@ def cancel_booking(
         internal_sched = session.get(Schedule, booking.schedule_id)
         if internal_sched:
             internal_sched.status = "cancelled"
+            _release_schedule_assets(internal_sched.id, session)
 
     try:
         session.commit()
@@ -502,7 +646,14 @@ def reschedule_booking(
             detail="No available employees for the requested time. Please choose another slot.",
         )
 
-    if not _check_assets_available(booking.service_id, current_client.company_id, new_start, slot_end, session):
+    if not _check_assets_available(
+        booking.service_id,
+        current_client.company_id,
+        new_start,
+        slot_end,
+        session,
+        exclude_schedule_id=booking.schedule_id,
+    ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Required equipment is unavailable for the requested time.",
@@ -519,10 +670,14 @@ def reschedule_booking(
             if schedule:
                 schedule.appointment_date = new_start
                 schedule.employee_id = UUID(emp_id)
+                _reserve_assets_for_schedule(schedule, current_client.company_id, session)
                 session.add(schedule)
 
         session.commit()
         session.refresh(booking)
+    except HTTPException:
+        session.rollback()
+        raise
     except Exception:
         logger.exception("Failed to reschedule booking %s for client %s", booking_id, current_client.id)
         session.rollback()

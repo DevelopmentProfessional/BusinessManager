@@ -41,6 +41,7 @@ def create_client_tables():
     """Create any tables defined in models.py that don't exist yet."""
     import models  # noqa — triggers SQLModel metadata registration
     SQLModel.metadata.create_all(engine)
+    _ensure_client_auth_columns()
     _ensure_client_order_workflow_columns()
     _ensure_company_profile_columns()
     _ensure_app_settings_stripe_columns()
@@ -58,6 +59,26 @@ def _ensure_columns(conn, table: str, columns: list[tuple[str, str]]):
         if col not in existing:
             # Quote table name to handle reserved words like "user"
             conn.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {col} {definition}'))
+
+
+def _ensure_client_auth_columns():
+    """Keep shared client account-claim fields available in the client service."""
+    try:
+        with engine.begin() as conn:
+            _ensure_columns(conn, "client", [
+                ("password_hash", "VARCHAR"),
+                ("email_verified", "BOOLEAN NOT NULL DEFAULT FALSE"),
+                ("email_verification_code_hash", "VARCHAR"),
+                ("email_verification_expires_at", "TIMESTAMP"),
+                ("email_verification_sent_at", "TIMESTAMP"),
+                ("email_verification_attempts", "INTEGER NOT NULL DEFAULT 0"),
+                ("last_login", "TIMESTAMP"),
+                ("reset_token", "VARCHAR"),
+                ("reset_token_expires", "TIMESTAMP"),
+            ])
+    except Exception as exc:
+        logger.exception("Client account schema migration failed: %s", exc)
+        raise
 
 
 def _ensure_client_order_workflow_columns():

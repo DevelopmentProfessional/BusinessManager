@@ -1505,6 +1505,7 @@ export default function Sales() {
 
     // Persist to database
     let persistedSuccessfully = false;
+    let lowStockWarnings = [];
     try {
       const txData = {
         client_id: selectedClient?.id || null,
@@ -1539,7 +1540,8 @@ export default function Sales() {
         }
 
         if (String(paymentMethod || "").toLowerCase() === "cash") {
-          await saleTransactionsAPI.consumeInventory(txId);
+          const consumptionResponse = await saleTransactionsAPI.consumeInventory(txId);
+          lowStockWarnings = consumptionResponse?.data?.low_stock_warnings || [];
         }
 
         const soldSubscriptions = checkoutItems.filter((item) => item.itemType === "subscription");
@@ -1662,7 +1664,13 @@ export default function Sales() {
     );
     clearError();
     if (String(paymentMethod || "").toLowerCase() === "cash") {
-      setSuccessNotice(paymentResult.reused_existing ? "Existing appointment payment updated." : "Payment confirmed.");
+      const baseNotice = paymentResult.reused_existing ? "Existing appointment payment updated." : "Payment confirmed.";
+      const lowStockNames = [...new Set(lowStockWarnings.map((item) => item.name).filter(Boolean))];
+      setSuccessNotice(
+        lowStockNames.length
+          ? `${baseNotice} Low stock alert: ${lowStockNames.join(", ")}.`
+          : baseNotice
+      );
     }
 
     return paymentResult.completed || paymentResult.checkout_url ? paymentResult : { completed: persistedSuccessfully };

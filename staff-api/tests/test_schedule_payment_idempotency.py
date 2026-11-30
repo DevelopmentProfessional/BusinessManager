@@ -57,7 +57,8 @@ def _admin(company_id):
     return SimpleNamespace(role=UserRole.ADMIN, company_id=company_id)
 
 
-def test_duplicate_schedule_payment_reuses_purchase_history_transaction():
+def test_duplicate_schedule_payment_reuses_purchase_history_transaction(monkeypatch):
+    monkeypatch.setattr(isud, "_require_isud_permission", lambda *_args: None)
     company_id = "company-a"
     schedule = Schedule(
         id=uuid4(),
@@ -108,7 +109,8 @@ def test_duplicate_schedule_payment_reuses_purchase_history_transaction():
     assert result["duplicate_payment_rejected"] is True
 
 
-def test_pending_schedule_payment_rejects_second_checkout():
+def test_pending_schedule_payment_rejects_second_checkout(monkeypatch):
+    monkeypatch.setattr(isud, "_require_isud_permission", lambda *_args: None)
     company_id = "company-a"
     schedule = Schedule(
         id=uuid4(),

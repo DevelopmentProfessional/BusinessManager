@@ -19,14 +19,18 @@ import logging
 import hashlib
 import hmac
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import EmailStr
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import SQLModel, Session, select
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 import auth as auth_utils
 from database import get_session
+from email_delivery import EmailDeliveryError, send_email
 from models import (
+    AppSettings,
     Client,
     Company,
     ClientLogin,
@@ -42,6 +46,9 @@ from models import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 limiter = Limiter(key_func=get_remote_address)
 RESET_TOKEN_EXPIRY_MINUTES = int(os.getenv("CLIENT_RESET_TOKEN_EXPIRY_MINUTES", "30"))
+CLAIM_CODE_TTL = timedelta(minutes=10)
+CLAIM_CODE_RESEND_DELAY = timedelta(seconds=60)
+MAX_CLAIM_CODE_ATTEMPTS = 5
 # Token echo is intended only for local development. Production deployments must
 # deliver reset tokens through a verified out-of-band channel.
 EXPOSE_RESET_TOKEN = (
@@ -49,6 +56,27 @@ EXPOSE_RESET_TOKEN = (
     and os.getenv("ENVIRONMENT", "production").lower() not in {"production", "prod"}
 )
 logger = logging.getLogger(__name__)
+
+
+class AccountClaimRequest(SQLModel):
+    email: EmailStr
+    company_id: str
+
+
+class AccountClaimConfirm(AccountClaimRequest):
+    code: str
+    new_password: str
+
+
+def _normalized_email(email: str) -> str:
+    return email.strip().lower()
+
+
+def _clear_claim_challenge(client: Client) -> None:
+    client.email_verification_code_hash = None
+    client.email_verification_expires_at = None
+    client.email_verification_sent_at = None
+    client.email_verification_attempts = 0
 
 
 @router.post(
@@ -79,9 +107,10 @@ def register(
     Response: JWT token + profile summary.
     Error 409 — email already registered for this company.
     """
+    normalized_email = _normalized_email(body.email)
     existing = session.exec(
         select(Client).where(
-            Client.email == body.email,
+            func.lower(func.trim(Client.email)) == normalized_email,
             Client.company_id == body.company_id,
         )
     ).first()
@@ -93,7 +122,7 @@ def register(
 
     client = Client(
         name=body.name,
-        email=body.email,
+        email=normalized_email,
         phone=body.phone,
         password_hash=auth_utils.hash_password(body.password),
         email_verified=False,
@@ -105,15 +134,174 @@ def register(
         session.refresh(client)
     except IntegrityError:
         session.rollback()
+        duplicate_email = session.exec(
+            select(Client).where(
+                func.lower(func.trim(Client.email)) == normalized_email,
+                Client.company_id == body.company_id,
+            )
+        ).first()
+        if duplicate_email:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists.",
+            )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists.",
+            detail="A client record with these details already exists.",
         )
     except Exception:
         email_hash = hashlib.sha256((body.email or "").strip().lower().encode("utf-8")).hexdigest()[:12]
         logger.exception("Failed to register client for company %s (email_hash=%s)", body.company_id, email_hash)
         session.rollback()
         raise HTTPException(status_code=500, detail="Failed to create account.")
+
+    token = auth_utils.create_access_token(
+        client_id=str(client.id),
+        email=client.email,
+        company_id=client.company_id,
+    )
+    return ClientTokenResponse(
+        access_token=token,
+        client_id=str(client.id),
+        name=client.name,
+        email=client.email,
+        membership_tier=client.membership_tier,
+    )
+
+
+@router.post(
+    "/claim-account",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a verification code to claim a staff-created client record",
+)
+@limiter.limit("5/minute")
+def request_account_claim(
+    request: Request,
+    body: AccountClaimRequest,
+    session: Session = Depends(get_session),
+):
+    email = _normalized_email(body.email)
+    if not email or len(email) > 254 or "@" not in email:
+        raise HTTPException(status_code=400, detail="Enter a valid email address.")
+
+    clients = session.exec(
+        select(Client)
+        .where(
+            func.lower(func.trim(Client.email)) == email,
+            Client.company_id == body.company_id,
+        )
+        .with_for_update()
+    ).all()
+    if not clients:
+        raise HTTPException(status_code=404, detail="No claimable client record was found for this email.")
+    if len(clients) != 1:
+        raise HTTPException(
+            status_code=409,
+            detail="This email matches multiple client records. Contact the business to resolve the duplicate.",
+        )
+
+    client = clients[0]
+    if client.password_hash:
+        raise HTTPException(status_code=409, detail="This client record already has a portal account. Sign in or reset its password.")
+
+    now = datetime.now(timezone.utc)
+    sent_at = client.email_verification_sent_at
+    if sent_at and sent_at.replace(tzinfo=timezone.utc) > now - CLAIM_CODE_RESEND_DELAY:
+        raise HTTPException(status_code=429, detail="Wait one minute before requesting another verification code.")
+
+    code = f"{secrets.randbelow(100_000_000):08d}"
+    client.email_verification_code_hash = hashlib.sha256(code.encode("ascii")).hexdigest()
+    client.email_verification_expires_at = now + CLAIM_CODE_TTL
+    client.email_verification_sent_at = now
+    client.email_verification_attempts = 0
+
+    settings = session.exec(
+        select(AppSettings).where(AppSettings.company_id == body.company_id)
+    ).first()
+    company_name = (getattr(settings, "company_name", None) or "your business").strip()
+    try:
+        send_email(
+            recipient=email,
+            subject=f"Verify your {company_name} client portal account",
+            text_body=(
+                f"Your {company_name} verification code is {code}.\n\n"
+                "Enter this code in the client portal within 10 minutes to claim your account. "
+                "If you did not request this, you can ignore this message."
+            ),
+        )
+        session.add(client)
+        session.commit()
+    except EmailDeliveryError as exc:
+        logger.warning("Client account claim email delivery failed for company %s", body.company_id)
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not send the verification email. Please try again later.",
+        ) from exc
+    except Exception:
+        session.rollback()
+        logger.exception("Failed to prepare client account claim for company %s", body.company_id)
+        raise HTTPException(status_code=500, detail="Could not prepare account verification.")
+
+    return {
+        "message": "Verification code sent. Enter the code and choose a password to claim your account.",
+        "expires_in_minutes": int(CLAIM_CODE_TTL.total_seconds() // 60),
+    }
+
+
+@router.post(
+    "/claim-account/verify",
+    response_model=ClientTokenResponse,
+    summary="Verify email and set a password for a staff-created client record",
+)
+@limiter.limit("10/minute")
+def confirm_account_claim(
+    request: Request,
+    body: AccountClaimConfirm,
+    session: Session = Depends(get_session),
+):
+    email = _normalized_email(body.email)
+    client = session.exec(
+        select(Client)
+        .where(
+            func.lower(func.trim(Client.email)) == email,
+            Client.company_id == body.company_id,
+        )
+        .with_for_update()
+    ).first()
+    if not client or client.password_hash:
+        raise HTTPException(status_code=400, detail="Invalid or expired account verification request.")
+
+    now = datetime.now(timezone.utc)
+    expires_at = client.email_verification_expires_at
+    if not client.email_verification_code_hash or not expires_at or expires_at.replace(tzinfo=timezone.utc) < now:
+        _clear_claim_challenge(client)
+        session.add(client)
+        session.commit()
+        raise HTTPException(status_code=400, detail="The verification code expired. Request a new code.")
+    if client.email_verification_attempts >= MAX_CLAIM_CODE_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Too many incorrect codes. Request a new verification code.")
+
+    submitted_hash = hashlib.sha256(body.code.encode("utf-8")).hexdigest()
+    if len(body.code) != 8 or not hmac.compare_digest(client.email_verification_code_hash, submitted_hash):
+        client.email_verification_attempts += 1
+        session.add(client)
+        session.commit()
+        raise HTTPException(status_code=400, detail="That verification code is not correct.")
+
+    client.email = email
+    client.password_hash = auth_utils.hash_password(body.new_password)
+    client.email_verified = True
+    client.last_login = now.replace(tzinfo=None)
+    _clear_claim_challenge(client)
+    try:
+        session.add(client)
+        session.commit()
+        session.refresh(client)
+    except Exception:
+        session.rollback()
+        logger.exception("Failed to complete client account claim for company %s", body.company_id)
+        raise HTTPException(status_code=500, detail="Failed to finish account setup.")
 
     token = auth_utils.create_access_token(
         client_id=str(client.id),

@@ -760,6 +760,11 @@ export default function Form_Schedule({ appointment, onSubmit, onCancel, onDelet
     try {
       setIsSubmitting(true);
       const savedAppointment = await Promise.resolve(onSubmit(submitData));
+      const lowStockWarnings = savedAppointment?.low_stock_warnings;
+      if (Array.isArray(lowStockWarnings) && lowStockWarnings.length > 0) {
+        const lowStockNames = [...new Set(lowStockWarnings.map((item) => item.name).filter(Boolean))];
+        window.alert(`Low stock alert: ${lowStockNames.join(", ")} is at or below its minimum stock level.`);
+      }
       if (checkoutAfterSave && onPayAppointment) {
         onPayAppointment(savedAppointment);
       }
