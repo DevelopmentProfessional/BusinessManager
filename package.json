@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Business Management System - Full Stack Application",
   "scripts": {
-    "dev": "concurrently \"npm run dev:staff-api\" \"npm run dev:staff-portal\"",
+    "dev": "node Shared/scripts/dev-orchestrator.mjs",
     "dev:staff-api": "cd staff-api && ..\\.venv\\Scripts\\python.exe -m uvicorn main:app --reload --host 0.0.0.0 --port 8000",
     "dev:staff-portal": "cd staff-portal && vite",
     "start:staff-api": "cd staff-api && ..\\.venv\\Scripts\\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000",
