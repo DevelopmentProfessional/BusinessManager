@@ -168,9 +168,6 @@ map $http_origin $cors_allow_origin {
     default "";
     "~^https://([a-zA-Z0-9-]+\\.)?vadpivi\\.com$" $http_origin;
     "~^https?://localhost(:\\d+)?$" $http_origin;
-    "~^https?://192\\.168\\.[0-9]{1,3}\\.[0-9]{1,3}(:\\d+)?$" $http_origin;
-    "~^https?://10\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}(:\\d+)?$" $http_origin;
-    "~^https?://172\\.(1[6-9]|2[0-9]|3[0-1])\\.[0-9]{1,3}\\.[0-9]{1,3}(:\\d+)?$" $http_origin;
 }
 
 # Upstream servers
