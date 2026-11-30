@@ -237,6 +237,7 @@ export default function CompanyManagement() {
 
   const openReview = async (company) => {
     setSelected(company);
+    beginCompanyEdit(company);
     setNotes(company.registration_notes || "");
     setModalCategory(company.business_category || "salon_spa");
     setSubscriptionPlan(company.subscription_plan || "none");
@@ -545,94 +546,61 @@ export default function CompanyManagement() {
       {!loading && !error && filtered.length === 0 && <div style={s.empty}>No companies match this filter.</div>}
 
       {!loading && !error && filtered.length > 0 && (
-        <div style={s.grid}>
-          {filtered.map((c) => {
-            const st = c.registration_status || "approved";
-            const sc = STATUS_COLORS[st] || STATUS_COLORS.approved;
-            const cat = getCategoryMeta(c.business_category);
-            return (
-              <div key={c.company_id} style={s.card}>
-                <div style={s.cardTop}>
-                  <div>
-                    {editingCompanyId === c.company_id ? (
-                      <FloatingField
-                        id={`company-manager-edit-name-${c.company_id}`}
-                        label="Company Name"
-                        style={s.createInput}
-                        value={editDraft.name || ""}
-                        onChange={(event) => setEditDraft((current) => ({ ...current, name: event.target.value }))}
-                      />
-                    ) : (
-                      <div style={s.cardName}>{c.name}</div>
-                    )}
-                    <code style={s.cardId}>{c.company_id}</code>
-                  </div>
-                  <select
-                    className="form-select ui-control-sm"
-                    style={{ ...s.statusSelect, background: sc.bg, color: sc.color, border: `1px solid ${sc.border}` }}
-                    value={st}
-                    onChange={(event) => changeCardStatus(c, event.target.value)}
-                    aria-label={`Status for ${c.company_id}`}
-                  >
-                    {Object.entries(STATUS_COLORS).map(([value, meta]) => (
-                      <option key={value} value={value}>{meta.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {editingCompanyId === c.company_id ? (
-                  <div style={s.editGrid}>
-                    <FloatingField id={`company-manager-edit-email-${c.company_id}`} label="Business Email" style={s.createInput} value={editDraft.company_email || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_email: event.target.value }))} />
-                    <FloatingField id={`company-manager-edit-phone-${c.company_id}`} label="Phone Number" style={s.createInput} value={editDraft.company_phone || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_phone: event.target.value }))} />
-                    <FloatingField id={`company-manager-edit-address-${c.company_id}`} label="Business Address" style={s.createInput} value={editDraft.company_address || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_address: event.target.value }))} wrapperStyle={{ gridColumn: "1 / -1" }} />
-                  </div>
-                ) : (
-                  <div style={s.cardCategory}>
-                    <span>{cat.icon}</span>
-                    <span>{cat.label}</span>
-                  </div>
-                )}
-
-                <div style={s.cardMeta}>
-                  {c.company_email && <div>✉ {c.company_email}</div>}
-                  {c.company_phone && <div>✆ {c.company_phone}</div>}
-                  {c.company_address && <div>⌖ {c.company_address}</div>}
-                  <div>
-                    👤 {c.employee_count ?? 0} user{c.employee_count !== 1 ? "s" : ""}
-                  </div>
-                  <div>
-                    ★ {c.active_subscription_count ?? 0} active subscription{c.active_subscription_count !== 1 ? "s" : ""}
-                    {(c.pending_subscription_count ?? 0) > 0 && ` · ${c.pending_subscription_count} pending review`}
-                  </div>
-                </div>
-
-                {c.registration_notes && <div style={s.cardNotes}>"{c.registration_notes}"</div>}
-
-                <div style={s.cardActions}>
-                  <button style={s.reviewBtn} onClick={() => openReview(c)}>
-                    {st === "pending" ? "Review & Decide →" : "Details →"}
-                  </button>
-                  {editingCompanyId === c.company_id ? (
-                    <>
-                      <button style={s.createBtn} onClick={() => saveCompanyEdit(c.company_id)} disabled={editSaving}>
-                        {editSaving ? "Saving..." : "Save"}
+        <div style={s.tableWrap}>
+          <table style={s.companyTable}>
+            <thead>
+              <tr>
+                <th style={s.tableHeader}>Company</th>
+                <th style={s.tableHeader}>Registration</th>
+                <th style={s.tableHeader}>Access</th>
+                <th style={s.tableHeader}>Category</th>
+                <th style={s.tableHeader}>Users</th>
+                <th style={s.tableHeader}>Subscriptions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((c) => {
+                const st = c.registration_status || "approved";
+                const sc = STATUS_COLORS[st] || STATUS_COLORS.approved;
+                const cat = getCategoryMeta(c.business_category);
+                const disabled = c.access_status === "disabled";
+                return (
+                  <tr key={c.company_id} style={s.tableRow}>
+                    <td style={s.tableCell}>
+                      <button type="button" style={s.companyNameButton} onClick={() => openReview(c)}>
+                        {c.name}
                       </button>
-                      <button style={s.createResetBtn} onClick={() => { setEditingCompanyId(""); setEditDraft({}); }} disabled={editSaving}>
-                        Cancel
+                      <code style={s.cardId}>{c.company_id}</code>
+                    </td>
+                    <td style={s.tableCell}>
+                      <select
+                        className="form-select ui-control-sm"
+                        style={{ ...s.statusSelect, background: sc.bg, color: sc.color, border: `1px solid ${sc.border}` }}
+                        value={st}
+                        onChange={(event) => changeCardStatus(c, event.target.value)}
+                        aria-label={`Registration status for ${c.company_id}`}
+                      >
+                        {Object.entries(STATUS_COLORS).map(([value, meta]) => (
+                          <option key={value} value={value}>{meta.label}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td style={s.tableCell}>
+                      <button type="button" style={disabled ? s.enableButton : s.disableButton} onClick={() => toggleCompanyAccess(c)}>
+                        {disabled ? "Enable" : "Active"}
                       </button>
-                    </>
-                  ) : (
-                    <>
-                      <button style={s.createResetBtn} onClick={() => beginCompanyEdit(c)}>Edit</button>
-                      <button style={s.dangerBtn} onClick={() => toggleCompanyAccess(c)}>
-                        {c.access_status === "disabled" ? "Enable" : "Disable"}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                    </td>
+                    <td style={s.tableCell}>{cat.icon} {cat.label}</td>
+                    <td style={s.tableCell}>{c.employee_count ?? 0}</td>
+                    <td style={s.tableCell}>
+                      {c.active_subscription_count ?? 0} active
+                      {(c.pending_subscription_count ?? 0) > 0 && <span style={s.pendingText}> · {c.pending_subscription_count} pending</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -650,6 +618,27 @@ export default function CompanyManagement() {
 
                 <h2 style={s.modalTitle}>{selected.name}</h2>
                 <code style={s.modalId}>{selected.company_id}</code>
+
+                <div style={s.modalEditGrid}>
+                  <FloatingField id={`company-manager-modal-name-${selected.company_id}`} label="Company Name" style={s.createInput} value={editDraft.name || ""} onChange={(event) => setEditDraft((current) => ({ ...current, name: event.target.value }))} />
+                  <FloatingField id={`company-manager-modal-email-${selected.company_id}`} label="Business Email" style={s.createInput} value={editDraft.company_email || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_email: event.target.value }))} />
+                  <FloatingField id={`company-manager-modal-phone-${selected.company_id}`} label="Phone Number" style={s.createInput} value={editDraft.company_phone || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_phone: event.target.value }))} />
+                  <FloatingField id={`company-manager-modal-address-${selected.company_id}`} label="Business Address" style={s.createInput} value={editDraft.company_address || ""} onChange={(event) => setEditDraft((current) => ({ ...current, company_address: event.target.value }))} wrapperStyle={{ gridColumn: "1 / -1" }} />
+                  <div className="form-floating" style={{ gridColumn: "1 / -1" }}>
+                    <select className="form-select ui-control-sm" value={editDraft.business_category || "general"} onChange={(event) => setEditDraft((current) => ({ ...current, business_category: event.target.value }))}>
+                      {BUSINESS_CATEGORIES.map((category) => <option key={category.value} value={category.value}>{category.icon} {category.label}</option>)}
+                    </select>
+                    <label>Business Category</label>
+                  </div>
+                  <div style={s.modalEditActions}>
+                    <button type="button" style={s.createBtn} onClick={() => saveCompanyEdit(selected.company_id)} disabled={editSaving}>
+                      {editSaving ? "Saving..." : "Save company details"}
+                    </button>
+                    <button type="button" style={s.dangerBtn} onClick={() => toggleCompanyAccess(selected)}>
+                      {selected.access_status === "disabled" ? "Enable access" : "Disable access"}
+                    </button>
+                  </div>
+                </div>
 
                 <div style={s.modalGrid}>
                   {selected.company_email && (
@@ -893,6 +882,15 @@ const s = {
   },
   cardActions: { display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "auto" },
   dangerBtn: { padding: "0.5rem 0.7rem", background: "#fff1f2", color: "#be123c", border: "1px solid #fecdd3", borderRadius: "0.375rem", fontWeight: 700, cursor: "pointer" },
+  tableWrap: { overflowX: "auto", background: "#fff", border: "1px solid #e2e8f0", borderRadius: "0.75rem" },
+  companyTable: { width: "100%", borderCollapse: "collapse", minWidth: 720 },
+  tableHeader: { padding: "0.75rem", background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569", textAlign: "left", fontSize: "0.78rem", fontWeight: 700 },
+  tableRow: { borderBottom: "1px solid #e2e8f0" },
+  tableCell: { padding: "0.75rem", color: "#334155", fontSize: "0.82rem", verticalAlign: "middle" },
+  companyNameButton: { display: "block", padding: 0, border: 0, background: "transparent", color: "#4f46e5", fontSize: "0.9rem", fontWeight: 700, cursor: "pointer", textAlign: "left" },
+  pendingText: { color: "#b45309", fontWeight: 600 },
+  disableButton: { padding: "0.35rem 0.6rem", border: "1px solid #bbf7d0", borderRadius: "9999px", background: "#f0fdf4", color: "#166534", fontWeight: 700, cursor: "pointer" },
+  enableButton: { padding: "0.35rem 0.6rem", border: "1px solid #bfdbfe", borderRadius: "9999px", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, cursor: "pointer" },
   center: { textAlign: "center", padding: "3rem", color: "#64748b" },
   empty: { textAlign: "center", padding: "3rem", color: "#94a3b8" },
   errorBox: { background: "#fee2e2", color: "#dc2626", padding: "1rem", borderRadius: "0.375rem", marginBottom: "1rem", display: "flex", gap: "1rem", alignItems: "center" },
@@ -925,12 +923,16 @@ const s = {
     padding: "2rem",
     width: "100%",
     maxWidth: 520,
+    maxHeight: "calc(100vh - 2rem)",
+    overflowY: "auto",
     position: "relative",
     boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
   },
   closeBtn: { position: "absolute", top: "1rem", right: "1rem", background: "none", border: "none", fontSize: "1.1rem", cursor: "pointer", color: "#94a3b8" },
   modalTitle: { fontSize: "1.3rem", fontWeight: 700, color: "#0f172a", marginBottom: "0.2rem" },
   modalId: { fontSize: "0.85rem", color: "#64748b", display: "block", marginBottom: "1.25rem" },
+  modalEditGrid: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.65rem", marginBottom: "1.25rem" },
+  modalEditActions: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: "0.5rem", justifyContent: "flex-end" },
   modalGrid: { marginBottom: "1.25rem" },
   modalRow: { display: "flex", gap: "0.75rem", fontSize: "0.875rem", color: "#1e293b", marginBottom: "0.5rem", alignItems: "center" },
   modalLabel: { color: "#94a3b8", fontWeight: 600, minWidth: 80, fontSize: "0.8rem" },
