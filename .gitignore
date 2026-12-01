@@ -1,3 +1,8 @@
+# Local launcher scripts (machine-specific, not for version control)
+launch.ps1
+start-client.ps1
+start-server.ps1
+
 # Node / Frontend
 node_modules/
 dist/
@@ -11,9 +16,9 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Vite/Framework specifics
-frontend/.env*
-frontend/.next/
-frontend/.vercel/
+staff-portal/.env*
+staff-portal/.next/
+staff-portal/.vercel/
 
 # Python / Backend
 __pycache__/
@@ -22,6 +27,7 @@ __pycache__/
 *.pyd
 *.so
 .venv/
+.venv-1/
 venv/
 env/
 .env
@@ -46,6 +52,11 @@ Thumbs.db
 *.sqlite3
 *.db
 *.bak
+staff-api/db_environment.json
+
+# Uploaded files (keep directory but ignore contents)
+staff-api/uploads/*
+!staff-api/uploads/.gitkeep
 
 # Coverage / reports
 coverage.xml
@@ -59,6 +70,7 @@ TestSection/
 AI Session Logs.txt
 ToDoFunctions.txt
 *test_*.py
+!staff-api/tests/test_*.py
 *debug_*.py
 *check_*.py
 migrate_user_table.py
@@ -67,3 +79,7 @@ simple_migration.py
 # Root-level test folders (ensure not deployed nor committed by default)
 /test/
 /tests/
+/regressiontest/# SSL certificates and keys (local development only)
+config/ssl/*.pem
+*.pem
+businessmanager-key.pem

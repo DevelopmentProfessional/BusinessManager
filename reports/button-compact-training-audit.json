@@ -1,0 +1,9 @@
+{
+  "generatedAt": "2026-12-01T16:32:20.988Z",
+  "scannedRoot": "staff-portal/src",
+  "totalSourceFilesScanned": 189,
+  "totalFindings": 0,
+  "summaryByIssue": {},
+  "summaryByFile": [],
+  "findings": []
+}
