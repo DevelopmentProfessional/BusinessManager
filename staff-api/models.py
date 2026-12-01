@@ -44,6 +44,7 @@
 #   2026-11-16 | GitHub Copilot | Added supplier catalog and FIFO receipt cost-layer models
 #   2026-11-20 | GitHub Copilot | Added company sender and contact email verification settings
 #   2026-11-26 | GitHub Copilot | Added service task automation rules and generated-task source keys
+#   2026-12-01 | GitHub Copilot | Added encrypted company-scoped POS terminal configuration records
 # ============================================================
 
 # ─── 1 IMPORTS ─────────────────────────────────────────────────────────────────
@@ -890,6 +891,19 @@ class CompanyPaymentAccount(BaseModel, table=True):
     disabled_at: Optional[datetime] = None
 
 
+class CompanyPaymentTerminalConfig(BaseModel, table=True):
+    """Encrypted, company-scoped configuration for a payment terminal provider."""
+    __tablename__ = "company_payment_terminal_config"
+    company_id: str = Field(index=True)
+    provider_id: str = Field(index=True)
+    device_id: str = Field(index=True)
+    label: str
+    environment: str = Field(default="test")
+    encrypted_config: str
+    configured_fields_json: str = Field(default="[]")
+    status: str = Field(default="configuration_only", index=True)
+
+
 # ─── 11 DOCUMENT MODELS ────────────────────────────────────────────────────────
 # Document model (table name and types aligned with PostgreSQL schema)
 class Document(BaseModel, table=True):
@@ -1708,6 +1722,32 @@ class CompanyPaymentAccountRead(SQLModel):
     created_at: datetime
     updated_at: Optional[datetime] = None
     disabled_at: Optional[datetime] = None
+
+
+class CompanyPaymentTerminalConfigCreate(SQLModel):
+    provider_id: str
+    device_id: str
+    label: str
+    environment: str = "test"
+    configuration: dict[str, Optional[str]] = Field(default_factory=dict)
+
+
+class CompanyPaymentTerminalConfigUpdate(SQLModel):
+    label: Optional[str] = None
+    environment: Optional[str] = None
+    configuration: Optional[dict[str, Optional[str]]] = None
+
+
+class CompanyPaymentTerminalConfigRead(SQLModel):
+    id: UUID
+    provider_id: str
+    device_id: str
+    label: str
+    environment: str
+    configured_fields: list[str]
+    status: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
 
 
 class PaymentSplitUpdate(SQLModel):

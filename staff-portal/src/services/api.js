@@ -873,6 +873,14 @@ export const paymentAccountsAPI = {
   updateCompanyAccount: (accountId, data) => api.put(`/payment-accounts/company/${accountId}`, data),
 };
 
+export const paymentTerminalsAPI = {
+  getCatalog: () => api.get("/payment-terminals/catalog"),
+  listConfigs: () => api.get("/payment-terminals"),
+  createConfig: (data) => api.post("/payment-terminals", data),
+  updateConfig: (configId, data) => api.put(`/payment-terminals/${configId}`, data),
+  deleteConfig: (configId) => api.delete(`/payment-terminals/${configId}`),
+};
+
 export const chatAPI = {
   getHistory: (otherUserId) => api.get(`/chat/messages/${otherUserId}`),
   sendMessage: (receiverId, data) => api.post(`/chat/messages/${receiverId}`, data),

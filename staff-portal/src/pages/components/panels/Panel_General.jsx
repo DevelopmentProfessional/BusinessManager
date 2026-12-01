@@ -11,6 +11,7 @@ import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import { InputCheckbox, InputNumber, InputText, InputFile, InputColor } from "../../../../../Shared/components/Inputs";
 import { Accordion } from "../accordions";
 import ColorPickerField from "../../../../../Shared/components/fields/ColorPickerField";
+import Panel_PaymentTerminals from "../payments/Panel_PaymentTerminals";
 
 const SECTION_BODY_MAX_HEIGHT = "min(52vh, calc(var(--vvp-height, 100dvh) - 14rem))";
 
@@ -560,6 +561,8 @@ const Panel_General = ({
               {stripeTestLoading ? "Launching test..." : "Launch Checkout in Current Mode ($0.50)"}
             </button>
           </div>
+
+          <Panel_PaymentTerminals />
         </SettingsSection>
       )}
 

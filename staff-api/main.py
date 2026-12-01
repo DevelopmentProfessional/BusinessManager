@@ -49,7 +49,7 @@ from sqlalchemy import text
 from sqlmodel import Session
 import uvicorn
 
-from routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules, subscriptions
+from routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, payment_terminals, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules, subscriptions
 from database import create_db_and_tables, engine
 from inventory_replenishment import run_scheduled_replenishment
 
@@ -212,6 +212,7 @@ app.include_router(reports.router, prefix="/api/v1", tags=["reports"])
 app.include_router(leave_requests.router, prefix="/api/v1", tags=["leave-requests"])
 app.include_router(payroll.router, prefix="/api/v1", tags=["payroll"])
 app.include_router(payment_accounts.router, prefix="/api/v1", tags=["payment-accounts"])
+app.include_router(payment_terminals.router, prefix="/api/v1", tags=["payment-terminals"])
 app.include_router(chat.router, prefix="/api/v1", tags=["chat"])
 app.include_router(templates.router, prefix="/api/v1", tags=["templates"])
 app.include_router(features.router, prefix="/api/v1", tags=["features"])
