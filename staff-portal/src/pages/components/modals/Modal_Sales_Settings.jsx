@@ -6,6 +6,7 @@ import { Accordion } from "../accordions";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import Button_Toolbar from "../buttons/Button_Toolbar";
 import { TagIcon } from "../../../../../Shared/icons";
+import Panel_PaymentTerminals from "../payments/Panel_PaymentTerminals";
 
 export default function Modal_Sales_Settings({
   isOpen,
@@ -20,6 +21,7 @@ export default function Modal_Sales_Settings({
   setDiscountSettings,
   onOpenDeals,
   canManageDeals = false,
+  canManageTerminals = false,
   subpageContent,
 }) {
   return (
@@ -31,6 +33,12 @@ export default function Modal_Sales_Settings({
       subpageContent={subpageContent}
     >
       <div className="mb-2 ui-small-muted">Use these controls to manage the sales experience on this page.</div>
+
+      {canManageTerminals && (
+        <Accordion variant="settings" header="POS terminal devices" defaultOpen bodyPlacement="below">
+          <Panel_PaymentTerminals />
+        </Accordion>
+      )}
 
       <Accordion variant="settings" header="Card display" defaultOpen>
       <div className="mb-2">

@@ -22,6 +22,25 @@ SUBSCRIPTION_FEATURE_LABELS = {
 
 SUBSCRIPTION_FEATURE_CODES = set(SUBSCRIPTION_FEATURE_GROUPS)
 
+STAFF_PERMISSION_PAGES = (
+    "clients",
+    "inventory",
+    "suppliers",
+    "sales",
+    "services",
+    "employees",
+    "schedule",
+    "attendance",
+    "documents",
+    "templates",
+    "insurance",
+    "tasks",
+    "leave",
+    "reports",
+    "payments",
+    "admin",
+)
+
 
 def expand_subscription_features(features):
     """Return concrete staff/client capabilities from configured group codes."""

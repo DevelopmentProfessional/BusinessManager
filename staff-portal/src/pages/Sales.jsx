@@ -2366,6 +2366,7 @@ export default function Sales() {
         discountSettings={discountSettings}
         setDiscountSettings={setDiscountSettings}
         canManageDeals={canWriteSales}
+        canManageTerminals={user?.role === "admin"}
         onOpenDeals={() => setShowDiscountRules(true)}
         subpageContent={
           showDiscountRules ? (

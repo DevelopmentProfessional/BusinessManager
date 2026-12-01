@@ -53,7 +53,7 @@ import secrets
 import uuid as uuid_mod
 import bcrypt
 import json
-from subscription_features import expand_subscription_features
+from subscription_features import STAFF_PERMISSION_PAGES, expand_subscription_features
 from database import get_session
 from models import (
     User, UserCreate, UserUpdate, UserRead, UserPermission, UserPermissionCreate,
@@ -232,24 +232,51 @@ def get_current_company_id(
     """Extract company_id from JWT token payload."""
     return payload.get("company_id") or ""
 
+def _get_subscription_entitlements(company_id: Optional[str], session: Session):
+    """Return concrete company entitlements, or None for legacy unrestricted companies."""
+    if not company_id or company_id == "DEFAULT":
+        return None
+
+    company = session.exec(select(Company).where(Company.company_id == company_id)).first()
+    raw_features = getattr(company, "subscription_features_json", None) if company else None
+    if not raw_features:
+        return None
+
+    try:
+        features = json.loads(raw_features)
+    except (TypeError, ValueError):
+        return set()
+    if not isinstance(features, list):
+        return set()
+    return expand_subscription_features(features)
+
+
+def _permission_page_is_entitled(company_id: Optional[str], page: str, session: Session) -> bool:
+    if page in {"settings", "admin"}:
+        return True
+    entitlements = _get_subscription_entitlements(company_id, session)
+    return entitlements is None or page in entitlements
+
+
+def _require_subscription_page_entitlement(company_id: Optional[str], page: str, session: Session) -> None:
+    if not isinstance(page, str) or page not in STAFF_PERMISSION_PAGES:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid permission page")
+    if not _permission_page_is_entitled(company_id, page, session):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"The {page} module is not included in the company's subscription",
+        )
+
 def get_user_permissions_list(user: User, session: Session) -> List[str]:
     """Get user permissions as list of strings (including inherited role permissions)"""
+    entitlements = _get_subscription_entitlements(getattr(user, "company_id", None), session)
+
     def feature_allows(page: str) -> bool:
-        if page in {"settings", "admin"} or not user.company_id or user.company_id == "DEFAULT":
-            return True
-        company = session.exec(select(Company).where(Company.company_id == user.company_id)).first()
-        raw_features = getattr(company, "subscription_features_json", None) if company else None
-        if not raw_features:
-            return True
-        try:
-            features = expand_subscription_features(json.loads(raw_features) or [])
-        except (TypeError, ValueError):
-            return False
-        return page in features
+        return page in {"settings", "admin"} or entitlements is None or page in entitlements
 
     # Admin users have access to everything
     if str(user.role).lower() == 'admin' or user.role == UserRole.ADMIN:
-        all_pages = ['clients', 'inventory', 'suppliers', 'services', 'sales', 'employees', 'schedule', 'attendance', 'documents', 'templates', 'tasks', 'leave', 'insurance', 'reports', 'settings', 'payments', 'admin']
+        all_pages = [*STAFF_PERMISSION_PAGES, 'settings']
         all_permissions = ['read', 'read_all', 'write', 'write_self_only', 'write_all', 'delete', 'admin', 'view_all', 'approve_payments', 'initiate_refunds', 'manage_payment_methods']
         admin_permissions = []
         for page in all_pages:
@@ -940,6 +967,24 @@ def force_password_reset(
 
 # ─── [7] USER PERMISSION ENDPOINTS ───────────────────────────────────────────
 # Permission management endpoints
+@router.get("/permissions/catalog")
+def get_permission_catalog(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Return assignable pages and permission types for the company's subscription."""
+    require_employee_permission_admin(current_user, session)
+    entitlements = _get_subscription_entitlements(current_user.company_id, session)
+    pages = [
+        page for page in STAFF_PERMISSION_PAGES
+        if page in {"settings", "admin"} or entitlements is None or page in entitlements
+    ]
+    return {
+        "pages": pages,
+        "permissions": [permission.value for permission in PermissionType],
+    }
+
+
 @router.post("/users/{user_id}/permissions", response_model=UserPermissionRead)
 def create_user_permission(
     user_id: str,  # Accept as string, convert to UUID with error handling
@@ -977,6 +1022,8 @@ def create_user_permission(
         )
     if current_user.company_id and user.company_id != current_user.company_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    _require_subscription_page_entitlement(current_user.company_id, permission_data.page, session)
 
     # Check if permission already exists
     existing_permission = session.exec(
@@ -1049,6 +1096,8 @@ def create_user_permission_with_body(
         raise HTTPException(status_code=404, detail="User not found")
     if current_user.company_id and user.company_id != current_user.company_id:
         raise HTTPException(status_code=404, detail="User not found")
+
+    _require_subscription_page_entitlement(current_user.company_id, permission_data.page, session)
 
     existing_permission = session.exec(
         select(UserPermission).where(
@@ -1150,6 +1199,11 @@ def update_user_permission(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid permission type: {incoming['permission']}. Valid types: {valid_permissions}"
             )
+
+    if "page" in incoming:
+        _require_subscription_page_entitlement(current_user.company_id, incoming["page"], session)
+    elif incoming.get("granted") is True:
+        _require_subscription_page_entitlement(current_user.company_id, permission.page, session)
 
     # Update permission fields
     for field, value in incoming.items():
@@ -1647,6 +1701,8 @@ def add_role_permission(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Role not found"
         )
+    if role.company_id != current_user.company_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found")
 
     # Validate permission type
     try:
@@ -1656,6 +1712,8 @@ def add_role_permission(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid permission type. Must be one of: {[p.value for p in PermissionType]}"
         )
+
+    _require_subscription_page_entitlement(current_user.company_id, permission_data.page, session)
 
     # Check if permission already exists for this role
     existing = session.exec(
@@ -1674,7 +1732,8 @@ def add_role_permission(
     role_perm = RolePermission(
         role_id=role_uuid,
         page=permission_data.page,
-        permission=perm_type
+        permission=perm_type,
+        company_id=current_user.company_id,
     )
     session.add(role_perm)
     session.commit()

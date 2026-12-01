@@ -54,6 +54,21 @@ export default function Panel_PaymentTerminals() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (selectedKey) return;
+    const powertranzDevice = catalog.find(
+      (item) => item.provider_id === "powertranz" && item.device_id === "amp_pos"
+    );
+    if (!powertranzDevice) return;
+    const powertranzConfig = configs.find(
+      (item) => item.provider_id === "powertranz" && item.device_id === "amp_pos"
+    );
+    setSelectedKey(optionKey(powertranzDevice.provider_id, powertranzDevice.device_id));
+    setLabel(powertranzConfig?.label || powertranzDevice.label);
+    setEnvironment(powertranzConfig?.environment || "test");
+    setEditingConfigId(powertranzConfig?.id || null);
+  }, [catalog, configs, selectedKey]);
+
   const resetForm = () => {
     setSelectedKey("");
     setLabel("");
@@ -148,7 +163,7 @@ export default function Panel_PaymentTerminals() {
     <div className="border mt-3 p-2 rounded">
       <div className="fw-semibold mb-1 small">POS terminal configurations</div>
       <div className="alert alert-warning mb-2 py-1 small">
-        Settings are saved per company and encrypted. Bluetooth pairing is device- and provider-specific, so it will be enabled only for verified terminal models. Multiple phones may be authorized where the terminal supports them, but checkout must have one active phone at a time. These configurations do not process payments yet.
+        Settings are saved per company and encrypted. The planned flow pairs this phone once with a supported terminal and uses it for one active checkout at a time. Bluetooth and payment processing remain disabled until the Powertranz/AMP terminal interface is verified.
       </div>
 
       {error && <div className="alert alert-danger mb-2 py-1 small">{error}</div>}

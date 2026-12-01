@@ -19,6 +19,7 @@
  *   ─────────────────────────────────────────────────────────────
  *   2026-03-01 | Claude  | Added section comments and top-level documentation
  *   2026-07-24 | GitHub Copilot | Added word-safe trigger label truncation for dropup selectors
+ *   2026-12-01 | GitHub Copilot | Clarified subscription-gated permission assignment and added payment-method action
  * ============================================================
  */
 
@@ -39,6 +40,7 @@ const PERMISSION_DESCRIPTIONS = {
   write_self_only: "Create and edit schedule appointments only for yourself.",
   delete: "Delete records from this page.",
   approve_payments: "Approve wage and compensation payout records.",
+  manage_payment_methods: "Manage personal payout methods and allocation percentages.",
   initiate_refunds: "Initiate client payment refunds and reversals.",
   admin: "Full administrative control and configuration for this page.",
 };
@@ -59,6 +61,7 @@ export default function Modal_Permissions_User({ isOpen, onClose, userPermission
           {/* Add New Permission Form */}
           <form onSubmit={onCreatePermission} className="border mb-4 p-1 rounded">
             <h5 className={`mb-3 ${isDarkMode ? "text-light" : "text-dark"}`}>Add New Permission</h5>
+            <p className="mb-3 small text-muted">Available pages follow the company's subscription. Employee access still requires an explicit grant.</p>
             <div className="g-3 row">
               <div className="col-md-6">
                 <Dropdown_Custom

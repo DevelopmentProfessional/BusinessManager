@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from models import PermissionType, User, UserPermission, UserPermissionCreate
+from models import PermissionType, RolePermissionCreate, User, UserPermission, UserPermissionCreate, UserPermissionUpdate
 from routers import auth
 
 
@@ -16,11 +16,16 @@ class _Result:
     def first(self):
         return self._value
 
+    def all(self):
+        return self._value if isinstance(self._value, list) else []
+
 
 class _PermissionSession:
-    def __init__(self, target_user, existing_permission=None):
+    def __init__(self, target_user, existing_permission=None, company=None):
         self.target_user = target_user
         self.existing_permission = existing_permission
+        self.company = company
+        self.exec_count = 0
         self.added = []
         self.commit_count = 0
 
@@ -30,6 +35,9 @@ class _PermissionSession:
         return None
 
     def exec(self, _query):
+        self.exec_count += 1
+        if self.company is not None and self.exec_count == 1:
+            return _Result(self.company)
         return _Result(self.existing_permission)
 
     def add(self, value):
@@ -44,10 +52,44 @@ class _PermissionSession:
 
 class _EmptyPermissionSession:
     def exec(self, _query):
-        return SimpleNamespace(all=lambda: [])
+        return _Result(None)
 
     def get(self, _model, _record_id):
         return None
+
+
+class _RolePermissionSession:
+    def __init__(self, role, company):
+        self.role = role
+        self.company = company
+        self.exec_count = 0
+        self.added = []
+
+    def get(self, model, record_id):
+        if model is auth.Role and record_id == self.role.id:
+            return self.role
+        return None
+
+    def exec(self, _query):
+        self.exec_count += 1
+        return _Result(self.company if self.exec_count == 1 else None)
+
+    def add(self, value):
+        self.added.append(value)
+
+    def commit(self):
+        return None
+
+    def refresh(self, _value):
+        return None
+
+
+class _CompanySession:
+    def __init__(self, company):
+        self.company = company
+
+    def exec(self, _query):
+        return _Result(self.company)
 
 
 def _admin(company_id):
@@ -100,6 +142,115 @@ def test_create_permission_regrants_existing_denied_permission():
     assert existing.granted is True
     assert result.granted is True
     assert session.commit_count == 1
+
+
+def test_permission_catalog_matches_subscribed_feature_groups():
+    company = SimpleNamespace(subscription_features_json='["client_management", "pos_transactions"]')
+    catalog = auth.get_permission_catalog(_admin("company-a"), _CompanySession(company))
+
+    assert catalog["pages"] == ["clients", "inventory", "sales", "services", "admin"]
+    assert set(catalog["permissions"]) == {permission.value for permission in PermissionType}
+
+
+def test_permission_catalog_keeps_legacy_companies_unrestricted():
+    catalog = auth.get_permission_catalog(
+        _admin("company-a"),
+        _CompanySession(SimpleNamespace(subscription_features_json=None)),
+    )
+
+    assert catalog["pages"] == list(auth.STAFF_PERMISSION_PAGES)
+
+
+def test_effective_admin_permissions_are_filtered_by_subscription():
+    company = SimpleNamespace(subscription_features_json='["basic"]')
+    permissions = auth.get_user_permissions_list(_admin("company-a"), _CompanySession(company))
+
+    assert "employees:read" in permissions
+    assert "inventory:read" not in permissions
+    assert "admin:read" in permissions
+
+
+def test_create_user_permission_rejects_unsubscribed_page():
+    company_id = "company-a"
+    target_user = SimpleNamespace(id=uuid4(), company_id=company_id)
+    company = SimpleNamespace(subscription_features_json='["basic"]')
+    session = _PermissionSession(target_user, company=company)
+
+    with pytest.raises(HTTPException) as error:
+        auth.create_user_permission(
+            str(target_user.id),
+            UserPermissionCreate(page="inventory", permission="read", granted=True),
+            _admin(company_id),
+            session,
+        )
+
+    assert error.value.status_code == 403
+    assert session.added == []
+    assert session.commit_count == 0
+
+
+def test_user_permission_cannot_be_regranted_after_subscription_is_removed():
+    company_id = "company-a"
+    target_user = SimpleNamespace(id=uuid4(), company_id=company_id)
+    permission = UserPermission(
+        user_id=target_user.id,
+        page="inventory",
+        permission=PermissionType.READ,
+        granted=False,
+        company_id=company_id,
+    )
+    company = SimpleNamespace(subscription_features_json='["basic"]')
+
+    class _UpdateSession:
+        def __init__(self):
+            self.commit_count = 0
+
+        def get(self, model, record_id):
+            if model is UserPermission and record_id == permission.id:
+                return permission
+            return None
+
+        def exec(self, _query):
+            return _Result(company)
+
+        def commit(self):
+            self.commit_count += 1
+
+        def refresh(self, _value):
+            return None
+
+    session = _UpdateSession()
+
+    with pytest.raises(HTTPException) as error:
+        auth.update_user_permission(
+            str(target_user.id),
+            str(permission.id),
+            UserPermissionUpdate(granted=True),
+            _admin(company_id),
+            session,
+        )
+
+    assert error.value.status_code == 403
+    assert permission.granted is False
+    assert session.commit_count == 0
+
+
+def test_role_permission_rejects_unsubscribed_page():
+    company_id = "company-a"
+    role = SimpleNamespace(id=uuid4(), company_id=company_id)
+    company = SimpleNamespace(subscription_features_json='["basic"]')
+    session = _RolePermissionSession(role, company)
+
+    with pytest.raises(HTTPException) as error:
+        auth.add_role_permission(
+            str(role.id),
+            RolePermissionCreate(page="inventory", permission="read"),
+            _admin(company_id),
+            session,
+        )
+
+    assert error.value.status_code == 403
+    assert session.added == []
 
 
 def test_isud_permission_resolution_cross_workflow():

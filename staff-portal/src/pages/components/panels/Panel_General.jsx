@@ -11,14 +11,13 @@ import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
 import { InputCheckbox, InputNumber, InputText, InputFile, InputColor } from "../../../../../Shared/components/Inputs";
 import { Accordion } from "../accordions";
 import ColorPickerField from "../../../../../Shared/components/fields/ColorPickerField";
-import Panel_PaymentTerminals from "../payments/Panel_PaymentTerminals";
 
 const SECTION_BODY_MAX_HEIGHT = "min(52vh, calc(var(--vvp-height, 100dvh) - 14rem))";
 
 /** Shared profile-style accordion scaffolding for company settings sections. */
-function SettingsSection({ open, onToggle, icon: Icon, iconClassName = "", title, titleExtra = null, bodyPlacement = "above", children }) {
+function SettingsSection({ open, onToggle, icon: Icon, iconClassName = "", title, titleExtra = null, children }) {
   return (
-    <Accordion variant="settings" header={title} open={open} onToggle={onToggle} icon={Icon} iconClassName={iconClassName} titleExtra={titleExtra} bodyPlacement={bodyPlacement} bodyStyle={{ maxHeight: SECTION_BODY_MAX_HEIGHT, overflowY: "auto" }}>
+    <Accordion variant="settings" header={title} open={open} onToggle={onToggle} icon={Icon} iconClassName={iconClassName} titleExtra={titleExtra} bodyPlacement="above" bodyStyle={{ maxHeight: SECTION_BODY_MAX_HEIGHT, overflowY: "auto" }}>
       {children}
     </Accordion>
   );
@@ -562,19 +561,6 @@ const Panel_General = ({
             </button>
           </div>
 
-        </SettingsSection>
-      )}
-
-      {user?.role === "admin" && (
-        <SettingsSection
-          open={openAccordions.paymentTerminals}
-          onToggle={() => toggleAccordion("paymentTerminals")}
-          icon={CreditCardIcon}
-          iconClassName="text-success"
-          title="POS terminals"
-          bodyPlacement="below"
-        >
-          <Panel_PaymentTerminals />
         </SettingsSection>
       )}
 

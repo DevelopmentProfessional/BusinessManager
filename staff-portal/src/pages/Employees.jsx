@@ -46,6 +46,7 @@
  *   2026-05-26 | GitHub Copilot | Added left-column row delete action and removed delete button from employee edit form
  *   2026-07-24 | GitHub Copilot | Replaced row delete with selection-first bulk delete and grouped selected edit/delete actions
  *   2026-07-26 | GitHub Copilot | Added initiate_refunds to assignable permission options for roles
+ *   2026-12-01 | GitHub Copilot | Load employee and role permission options from subscription entitlements
  *   2026-09-11 | GitHub Copilot | Added staff-api-supported delete permission to role and user assignment options
  *   2026-09-11 | GitHub Copilot | Removed unused imports/handlers and dead payroll helper vars to reduce ESLint warnings
  *   2026-11-15 | GitHub Copilot | Routed employee chat actions through the shared circular icon button
@@ -107,6 +108,7 @@ export default function Employees() {
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
   const [userPermissions, setUserPermissions] = useState([]);
+  const [permissionCatalog, setPermissionCatalog] = useState({ pages: [], permissions: [] });
   const [newPermission, setNewPermission] = useState({ page: "", permission: "", granted: true });
   const [success, setSuccess] = useState("");
   const [showPageControls, setShowPageControls] = useState(false);
@@ -260,6 +262,15 @@ export default function Employees() {
     }
   };
 
+  const loadPermissionCatalog = async () => {
+    const response = await api.get("/auth/permissions/catalog");
+    const catalog = response?.data ?? response;
+    if (!Array.isArray(catalog?.pages) || !Array.isArray(catalog?.permissions)) {
+      throw new Error("Permission catalog response is invalid");
+    }
+    setPermissionCatalog(catalog);
+  };
+
   const loadEmployeeStatuses = async () => {
     try {
       const res = await employeeStatusesAPI.list();
@@ -269,9 +280,14 @@ export default function Employees() {
     }
   };
 
-  const handleOpenRoles = () => {
-    loadRoles();
-    setShowRolesModal(true);
+  const handleOpenRoles = async () => {
+    setError("");
+    try {
+      await Promise.all([loadPermissionCatalog(), loadRoles()]);
+      setShowRolesModal(true);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to load subscription permissions");
+    }
   };
 
   const handleOpenDepartments = () => {
@@ -561,6 +577,14 @@ export default function Employees() {
   // ─── [16] PERMISSION HANDLERS ───────────────────────────────────────────────
   const handleManagePermissions = async (user) => {
     console.log("🔥 MANAGE PERMISSIONS - Opening modal for user:", user);
+
+    setError("");
+    try {
+      await loadPermissionCatalog();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to load subscription permissions");
+      return;
+    }
 
     setSelectedUser(user);
     setPermissionsModalOpen(true);
@@ -926,8 +950,8 @@ export default function Employees() {
 
   // ─── [9b] SHARED CONSTANTS & PAYROLL PERIOD HELPERS ────────────────────────
   // pages/permissions/roles are used by both the permission and role modals.
-  const pages = ["clients", "inventory", "suppliers", "sales", "services", "employees", "schedule", "documents", "templates", "insurance", "tasks", "leave", "reports", "admin"];
-  const permissions = ["read", "read_all", "view_all", "write", "write_self_only", "write_all", "delete", "approve_payments", "initiate_refunds", "admin"]; // Keep in sync with staff-api PermissionType enum
+  const pages = permissionCatalog.pages;
+  const permissions = permissionCatalog.permissions;
   const roles = ["admin", "manager", "employee", "viewer"];
 
   // Helper function to determine current pay period based on pay_frequency

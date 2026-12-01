@@ -350,7 +350,6 @@ const Profile = () => {
     branding: false,
     clientPortal: false,
     payments: false,
-    paymentTerminals: true,
     notifications: false,
   });
 

@@ -19,6 +19,7 @@
  *   ─────────────────────────────────────────────────────────────
  *   2026-09-11 | GitHub Copilot | Removed unused toolbar import to satisfy ESLint no-unused-vars
  *   2026-03-01 | Claude  | Added section comments and top-level documentation
+ *   2026-12-01 | GitHub Copilot | Clarified role permission options are gated by subscription entitlements
  * ============================================================
  */
 
@@ -120,6 +121,7 @@ export default function Modal_Manage_Roles({ isOpen, onClose, container, availab
                       {!selectedRole.is_system && <Button_Toolbar label="Delete" onClick={() => onDeleteRole(selectedRole.id)} className="btn-outline-danger btn-sm" title="Delete role" />}
                     </div>
                     <div>
+                      <p className="mb-2 small text-muted">Available pages follow the company's subscription. Role permissions grant access only within those modules.</p>
                       <div className={`fw-semibold mb-2 ${isDarkMode ? "text-light" : "text-muted"}`}>Permissions</div>
                       <div className="d-flex flex-wrap gap-1">
                         {selectedRole.role_permissions?.length > 0 ? selectedRole.role_permissions.map((permission) => (
