@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { InputText } from "../../../../../Shared/components/Inputs";
 import { paymentTerminalsAPI } from "../../../services/api";
 import Dropdown_Custom from "../dropdowns/Dropdown_Custom";
@@ -25,7 +25,7 @@ export default function Panel_PaymentTerminals() {
   );
   const editingConfig = configs.find((item) => item.id === editingConfigId) || null;
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -38,15 +38,21 @@ export default function Panel_PaymentTerminals() {
       setCatalog(Array.isArray(nextCatalog) ? nextCatalog : []);
       setConfigs(Array.isArray(nextConfigs) ? nextConfigs : []);
     } catch (requestError) {
-      setError(requestError?.response?.data?.detail || "Unable to load payment terminal options.");
+      const status = requestError?.response?.status;
+      setError(
+        requestError?.response?.data?.detail ||
+          (status === 404
+            ? "POS terminal settings are not available on this server yet. Deploy the staff-api terminal routes, then reload this page."
+            : "Unable to load payment terminal options.")
+      );
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const resetForm = () => {
     setSelectedKey("");
@@ -142,7 +148,7 @@ export default function Panel_PaymentTerminals() {
     <div className="border mt-3 p-2 rounded">
       <div className="fw-semibold mb-1 small">POS terminal configurations</div>
       <div className="alert alert-warning mb-2 py-1 small">
-        These settings are saved per company and encrypted. This framework does not connect to terminals or accept payments yet; checkout will not use these configurations until a provider adapter is implemented and verified.
+        Settings are saved per company and encrypted. Bluetooth pairing is device- and provider-specific, so it will be enabled only for verified terminal models. Multiple phones may be authorized where the terminal supports them, but checkout must have one active phone at a time. These configurations do not process payments yet.
       </div>
 
       {error && <div className="alert alert-danger mb-2 py-1 small">{error}</div>}
@@ -150,6 +156,13 @@ export default function Panel_PaymentTerminals() {
 
       {loading ? (
         <div className="small text-muted">Loading terminal options…</div>
+      ) : catalog.length === 0 ? (
+        <div className="alert alert-info mb-0 py-1 small">
+          {error || "No terminal options were returned by the staff API. Check that the backend terminal routes are deployed and that your account has payment settings access."}
+          <button type="button" className="btn btn-link btn-sm ms-1 p-0" onClick={loadData}>
+            Reload
+          </button>
+        </div>
       ) : (
         <>
           {configs.length > 0 && (

@@ -221,6 +221,7 @@ export default function Modal_Checkout_Sales({ isOpen, onClose, cart = [], disco
       onClose={handleClose}
       noPadding={true}
       centered={true}
+      contentGravity="top"
       footer={
         !paymentSuccess ? (
           <div className="d-flex gap-2 justify-content-start align-items-center">
@@ -241,7 +242,7 @@ export default function Modal_Checkout_Sales({ isOpen, onClose, cart = [], disco
         )
       }
     >
-      <div className="bg-white dark:bg-gray-900 flex flex-col h-full w-full">
+      <div className="bg-white dark:bg-gray-900 flex flex-col w-full">
         {/* Header */}
         <div className="bg-gradient-to-r border-b border-gray-200 dark:border-gray-700 flex flex-shrink-0 from-emerald-500 items-center justify-between p-1 to-emerald-600">
           <div className="ui-flex-items-gap-1">
@@ -302,7 +303,7 @@ export default function Modal_Checkout_Sales({ isOpen, onClose, cart = [], disco
             )}
           </div>
         ) : (
-          <div className="gap-1 grid grid-cols-1 md:grid-cols-5 min-h-0 p-1 flex-grow-1 overflow-y-auto no-scrollbar">
+          <div className="gap-1 grid grid-cols-1 md:grid-cols-5 p-1 no-scrollbar">
             <div className="bg-gray-50 border border-gray-200 dark:bg-gray-800/40 dark:border-gray-700 flex flex-col md:col-span-2 min-h-0 rounded-2xl">
               <div className="p-1 space-y-1">
                 <div className="bg-white border border-gray-200 dark:bg-gray-800/70 dark:border-gray-700 p-1 rounded-xl">
@@ -378,7 +379,7 @@ export default function Modal_Checkout_Sales({ isOpen, onClose, cart = [], disco
               </div>
             </div>
 
-            <div className="md:col-span-3 min-w-0 overflow-y-auto p-1">
+            <div className="md:col-span-3 min-w-0 p-1">
               <h3 className="dark:text-white font-semibold mb-1 text-gray-900">Payment Method</h3>
 
               <div className="gap-1 grid grid-cols-1 mb-1 sm:grid-cols-3">
