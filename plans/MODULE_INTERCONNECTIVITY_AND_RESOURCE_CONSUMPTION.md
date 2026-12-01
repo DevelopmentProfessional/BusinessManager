@@ -19,8 +19,8 @@ A rigorous, line-by-line inspection of the source code reveals the following rea
 | **Client Portal Orders ➔ Product & Resource Stock** | **FULLY IMPLEMENTED** | [staff-api/routers/portal_orders.py:120-185](staff-api/routers/portal_orders.py) deducts finished stock and component resources upon order fulfillment (`picked_up` / `delivered`). |
 | **Retail Sales POS ➔ Product Inventory & Variants** | **FULLY IMPLEMENTED** | [staff-portal/src/pages/Sales.jsx:1570](staff-portal/src/pages/Sales.jsx) and [staff-api/routers/features.py:680-720](staff-api/routers/features.py) deduct unit quantities and variant combination matrices. |
 | **Procurement Receiving ➔ Inventory & Cost Layers** | **FULLY IMPLEMENTED** | [staff-api/routers/isud.py:1600](staff-api/routers/isud.py) and [inventory_costing.py](staff-api/inventory_costing.py) add received units to stock and create FIFO cost layers. |
-| **Service Completion ➔ Consumable Resource Consumption** | **MISSING EXECUTION LINK** | Schema `ServiceResource` exists and is populated via [Form_Service.jsx](staff-portal/src/pages/components/forms/Form_Service.jsx), but neither appointment completion nor POS checkout currently triggers inventory deduction. |
-| **Service Scheduling ➔ Asset Unit Reservation & Collision** | **PARTIAL IMPLEMENTATION** | [client-api/routers/bookings.py:145](client-api/routers/bookings.py) checks asset availability during online booking, but does not stamp `AssetUnit.schedule_id`, and `staff-portal` does not check asset conflicts. |
+| **Service Completion ➔ Consumable Resource Consumption** | **FULLY IMPLEMENTED** | `staff-api/service_appointments.py` and `staff-api/routers/isud.py` automatically consume linked `ServiceResource` records via FIFO on appointment completion or POS checkout, with low-stock warnings. |
+| **Service Scheduling ➔ Asset Unit Reservation & Collision** | **FULLY IMPLEMENTED** | `client-api/routers/bookings.py` and `staff-api/service_appointments.py` check asset unit availability against active appointments, reserve specific `AssetUnit.schedule_id` records (`state='in_use'`), and release locks upon cancellation or completion. |
 | **Service Scheduling ➔ Staff Task Generation** | **FULLY IMPLEMENTED** | [staff-api/service_task_automation.py](staff-api/service_task_automation.py) and [isud.py:2050](staff-api/routers/isud.py) automatically spawn and reconcile staff tasks on appointment booking. |
 
 ---
@@ -183,14 +183,14 @@ The table below maps every cross-module connection across BusinessManager, docum
 ├─────────────────────┼─────────────────────┼────────────┼──────────────────────────────────────────────────────┤
 │ POS Sales Checkout  │ Appointments        │ CONNECTED  │ Linked appointment marked is_paid = True             │
 ├─────────────────────┼─────────────────────┼────────────┼──────────────────────────────────────────────────────┤
-│ Service Completion  │ Inventory Resources │ GAP        │ ServiceResource schema defined, but not deducted     │
-│                     │                     │            │ on schedule completion or POS checkout               │
+│ Service Completion  │ Inventory Resources │ CONNECTED  │ service_appointments.py & isud.py consume linked     │
+│                     │                     │            │ resources via FIFO on completion/checkout            │
 ├─────────────────────┼─────────────────────┼────────────┼──────────────────────────────────────────────────────┤
-│ Service Booking     │ Asset Unit Locks    │ PARTIAL    │ client-api checks availability; neither client-api   │
-│                     │                     │            │ nor staff-api stamps AssetUnit.schedule_id           │
+│ Service Booking     │ Asset Unit Locks    │ CONNECTED  │ bookings.py & service_appointments.py lock physical  │
+│                     │                     │            │ AssetUnit.schedule_id; release on complete/cancel    │
 ├─────────────────────┼─────────────────────┼────────────┼──────────────────────────────────────────────────────┤
-│ Client Registration │ Existing Clients    │ PARTIAL    │ Shared table client; needs self-service account      │
-│                     │                     │            │ claiming for staff-created client records            │
+│ Client Registration │ Existing Clients    │ CONNECTED  │ client-api/routers/auth.py claim-account flow allows │
+│                     │                     │            │ staff-entered clients to verify & claim profile      │
 └─────────────────────┴─────────────────────┴────────────┴──────────────────────────────────────────────────────┘
 ```
 

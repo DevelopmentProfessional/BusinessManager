@@ -151,19 +151,17 @@ To provide actionable clarity, this section categorizes the application's capabi
 
 ### 4.1 Detailed Gap Audit: What Needs to Be Constructed
 
-#### Gap 1: Automatic Consumption of Service Consumables (`ServiceResource`)
+#### Gap 1: Automatic Consumption of Service Consumables (`ServiceResource`) [IMPLEMENTED]
 
-- **Current State:** A manager can open [Form_Service.jsx](staff-portal/src/pages/components/forms/Form_Service.jsx), select consumable inventory items (e.g., massage oils, hair dye, cleaning chemicals, auto shop fluids), and set quantities/percentages. This saves to `service_resource`.
-- **Missing Link:** When an appointment is marked `completed` in [Schedule.jsx](staff-portal/src/pages/Schedule.jsx) or checked out in [Sales.jsx](staff-portal/src/pages/Sales.jsx), the backend does not iterate over `ServiceResource` records to consume stock from `inventory` via `consume_inventory_fifo`.
-- **Action Required:** Hook into the appointment completion handler (`Schedule.status = "completed"`) or sales checkout of a service line to automatically deduct linked resources and emit low-stock alerts if quantity drops below `min_stock_level`.
+- **Status:** **COMPLETE** (Implemented in `staff-api/service_appointments.py` and `staff-api/routers/isud.py`).
+- **Implemented Behavior:** When an appointment transitions to `completed` in `Schedule.jsx` or is checked out through POS sales, the backend iterates over `ServiceResource` records, consumes the required stock via `consume_inventory_fifo`, emits low-stock warnings when an item drops to or below `min_stock_level`, and prevents duplicate consumption if already deducted at checkout.
 
-#### Gap 2: Physical Asset Unit Locking & Collision Check in Staff Scheduling
+#### Gap 2: Physical Asset Unit Locking & Collision Check in Staff Scheduling [IMPLEMENTED]
 
-- **Current State:** [client-api/routers/bookings.py](client-api/routers/bookings.py) includes `_check_assets_available` to verify if required equipment has an available unit before accepting a client online booking.
-- **Missing Link:**
-  1. In `client-api`, although availability is checked, the specific `AssetUnit.schedule_id` is never stamped, leaving the asset technically unlocked.
-  2. In `staff-api` (when an employee books an appointment on the internal calendar in [Schedule.jsx](staff-portal/src/pages/Schedule.jsx)), the system does not check `ServiceAsset` availability or warn the staff member if another service at that time already claims the same physical room, bay, or machine.
-- **Action Required:** Add asset conflict validation to internal schedule creation and ensure `AssetUnit` records link to the active `Schedule.id` during the appointment window.
+- **Status:** **COMPLETE** (Implemented in `client-api/routers/bookings.py`, `staff-api/service_appointments.py`, and `staff-api/routers/isud.py`).
+- **Implemented Behavior:**
+  1. In `client-api`, online booking re-verifies equipment availability and stamps the assigned `AssetUnit.schedule_id = schedule.id` with `state = 'in_use'`.
+  2. In `staff-api`, scheduling an internal appointment verifies `ServiceAsset` requirements, locks specific physical units against overlapping time slots, returns HTTP 409 if required equipment is fully booked, and releases locks upon completion or cancellation.
 
 #### Gap 3: POS Cash Checkout Multi-Item Stock Finalization
 
@@ -171,11 +169,10 @@ To provide actionable clarity, this section categorizes the application's capabi
 - **Missing Link:** The single endpoint `saleTransactionsAPI.consumeInventory(txId)` must reliably deduct both product units (including feature combination variants) and any component recipe resources across all line items in an atomic transaction.
 - **Action Required:** Standardize POS checkout so that whether a sale is cash, card, or credit, stock deduction occurs server-side atomically in the transaction completion pipeline.
 
-#### Gap 4: Unified Client Account Synchronization
+#### Gap 4: Unified Client Account Synchronization [IMPLEMENTED]
 
-- **Current State:** Both `staff-api` and `client-api` use the same `client` table. When staff create a client, they set name, email, phone, and membership. In `client-portal`, clients register with email and password.
-- **Missing Link:** If an existing client was entered by staff in the store (without a password), and that client later visits `client-portal` to sign up, the registration endpoint in [client-api/routers/auth.py](client-api/routers/auth.py) must cleanly claim and verify the existing `client` record via email matching and verification rather than creating a duplicate or failing with a collision.
-- **Action Required:** Implement self-service "Claim Account / Set Password" for existing staff-entered clients using the built-in email verification mechanism.
+- **Status:** **COMPLETE** (Implemented in `client-api/routers/auth.py` and `client-portal/src/pages/Register.jsx`).
+- **Implemented Behavior:** Staff-created clients entered in-store without a password can now claim their account in `client-portal` by registering with their existing email. The system dispatches an 8-digit verification code via SES/SMTP, validates the code, and stamps the client's password and verified status without creating duplicate records or throwing 409 collisions.
 
 ---
 
