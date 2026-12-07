@@ -39,6 +39,7 @@ import useStore from "../services/useStore";
 import api from "../services/api";
 import { getUserFacingApiError } from "../services/api";
 import { startPerformanceSession } from "../services/performanceTracker";
+import { getMobileEnvironment } from "../services/mobileEnvironment";
 
 const Login = () => {
   // ─── [2] STATE ───────────────────────────────────────────────────────────────
@@ -80,9 +81,12 @@ const Login = () => {
 
   const handleInstallClick = async (platform) => {
     setInstallPlatform(platform);
+    const mobileEnvironment = getMobileEnvironment();
     setInstallMessage(
       platform === "iphone"
-        ? "On your iPhone, open this page in Safari, tap Share, then choose Add to Home Screen."
+        ? mobileEnvironment.isIOS && mobileEnvironment.browser !== "safari"
+          ? "These steps require Safari: open this page in Safari, tap Share, choose Add to Home Screen, then tap Add."
+          : "In Safari, tap Share, choose Add to Home Screen, then tap Add."
         : "In your browser menu, choose Install app or Add to Home screen."
     );
 
@@ -446,7 +450,7 @@ const Login = () => {
                     <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.47-2.08-.5-3.23 0-1.44.63-2.2.45-3.08-.35C2.72 15.1 3.4 7.3 8.96 7.01c1.34.07 2.27.74 3.08.8 1.21-.25 2.37-.94 3.67-.84 1.56.13 2.73.74 3.5 1.83-3.22 1.93-2.46 6.17.48 7.35-.59 1.55-1.38 3.08-2.64 4.13M11.9 6.99c-.15-2.3 1.71-4.19 3.85-4.37.3 2.6-2.36 4.57-3.85 4.37Z" />
                     </svg>
-                    Install on iPhone
+                    iPhone instructions
                   </span>
                 </button>
                 <button
