@@ -3,35 +3,27 @@
 import logging
 import math
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Optional
 from uuid import uuid4
 
 from sqlalchemy import func, text
 from sqlmodel import Session, select
 
-try:
-    from models import (
-        AppSettings,
-        Inventory,
-        InventoryCostConsumption,
-        ProcurementOrder,
-        ProcurementOrderLine,
-        ProductResource,
-        Supplier,
-        SupplierProduct,
-    )
-except ModuleNotFoundError:
-    from models import (
-        AppSettings,
-        Inventory,
-        InventoryCostConsumption,
-        ProcurementOrder,
-        ProcurementOrderLine,
-        ProductResource,
-        Supplier,
-        SupplierProduct,
-    )
+from application.inventory_replenishment import (
+    estimate_daily_usage as estimate_daily_usage_from_repository,
+)
+from infrastructure.inventory_replenishment import SqlModelInventoryConsumptionRepository
+
+from models import (
+    AppSettings,
+    Inventory,
+    ProcurementOrder,
+    ProcurementOrderLine,
+    ProductResource,
+    Supplier,
+    SupplierProduct,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -43,54 +35,19 @@ SCHEDULE_DAYS = {
     "semiannual": 182,
     "annual": 365,
 }
-DEMAND_REFERENCE_TYPES = ("sale", "client_order", "production_task", "feature_deduction")
 OPEN_ORDER_STATUSES = ("draft", "sent", "confirmed", "partially_received")
-MIN_USAGE_HISTORY_DAYS = 28
-
-
 def estimate_daily_usage(
     session: Session,
     inventory: Inventory,
     now: Optional[datetime] = None,
 ) -> Optional[float]:
-    """Estimate daily demand after sufficient history, weighting recent trends."""
+    """Preserve the existing session API while delegating through the application port."""
     now = now or datetime.utcnow()
-    rows = session.exec(
-        select(InventoryCostConsumption).where(
-            InventoryCostConsumption.inventory_id == inventory.id,
-            InventoryCostConsumption.reference_type.in_(DEMAND_REFERENCE_TYPES),
-            InventoryCostConsumption.created_at >= now - timedelta(days=395),
-        )
-    ).all()
-    rows = [row for row in rows if row.created_at and float(row.quantity or 0) > 0]
-    if not rows:
-        return None
-
-    first_use = min(row.created_at for row in rows)
-    if (now - first_use).days < MIN_USAGE_HISTORY_DAYS:
-        return None
-    active_days = {row.created_at.date() for row in rows}
-    if len(active_days) < 3:
-        return None
-
-    daily_totals: dict[date, float] = defaultdict(float)
-    for row in rows:
-        daily_totals[row.created_at.date()] += float(row.quantity)
-
-    recent_start = (now - timedelta(days=30)).date()
-    prior_start = (now - timedelta(days=90)).date()
-    recent = sum(value for day, value in daily_totals.items() if day >= recent_start) / 30
-    prior = sum(value for day, value in daily_totals.items() if prior_start <= day < recent_start) / 60
-    trend_rate = 0.7 * recent + 0.3 * prior
-
-    year_start = (now - timedelta(days=395)).date()
-    year_end = (now - timedelta(days=365)).date()
-    comparable_year_usage = sum(
-        value for day, value in daily_totals.items() if year_start <= day < year_end
-    ) / 30
-    has_year_comparison = any(year_start <= day < year_end for day in daily_totals)
-    rate = 0.8 * trend_rate + 0.2 * comparable_year_usage if has_year_comparison else trend_rate
-    return max(0.0, rate)
+    return estimate_daily_usage_from_repository(
+        SqlModelInventoryConsumptionRepository(session),
+        inventory.id,
+        now,
+    )
 
 
 def refresh_automatic_thresholds(

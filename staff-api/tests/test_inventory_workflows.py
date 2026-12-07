@@ -6,8 +6,9 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
+from infrastructure import sale_inventory_consumption as sale_inventory_repository
 from models import UserRole
-from routers import isud, portal_orders, production
+from routers import inventory_stock_adjustments, isud, portal_orders, production
 
 
 class Result:
@@ -16,6 +17,9 @@ class Result:
 
     def all(self):
         return self.value
+
+    def first(self):
+        return self.value[0] if self.value else None
 
 
 class Session:
@@ -34,6 +38,34 @@ class Session:
 
     def add(self, record):
         self.added.append(record)
+
+
+class AdjustmentSession:
+    def __init__(self, inventory):
+        self.inventory = inventory
+        self.added = []
+        self.statements = []
+        self.committed = False
+        self.rolled_back = False
+
+    def exec(self, statement):
+        self.statements.append(statement)
+        return Result([self.inventory])
+
+    def add(self, record):
+        self.added.append(record)
+
+    def flush(self):
+        pass
+
+    def commit(self):
+        self.committed = True
+
+    def rollback(self):
+        self.rolled_back = True
+
+    def refresh(self, _record):
+        pass
 
 
 def test_sale_inventory_consumption_is_idempotent():
@@ -82,12 +114,18 @@ def test_service_sale_consumes_both_linked_included_item_types(monkeypatch):
         results=(
             [sale_item],
             [],
-            [SimpleNamespace(resource_id=resource_id, quantity_per_batch=0.5)],
+            [
+                SimpleNamespace(
+                    inventory_id=product_id,
+                    resource_id=resource_id,
+                    quantity_per_batch=0.5,
+                )
+            ],
         ),
     )
     consumed = []
     monkeypatch.setattr(
-        isud,
+        sale_inventory_repository,
         "consume_inventory_fifo",
         lambda _session, inventory, quantity, *_args, **_kwargs: consumed.append(
             (inventory.id, quantity)
@@ -117,11 +155,154 @@ def test_inventory_adjustment_requires_a_reason_before_database_access():
     assert session.exec_calls == 0
 
 
+def test_positive_stock_adjustment_updates_quantity_and_adds_cost_layer(monkeypatch):
+    inventory = SimpleNamespace(
+        id=uuid4(),
+        company_id="company-1",
+        type="product",
+        quantity=4,
+    )
+    session = AdjustmentSession(inventory)
+    user = SimpleNamespace(role=UserRole.ADMIN, id=uuid4(), company_id="company-1")
+    cost_layers = []
+    monkeypatch.setattr(
+        inventory_stock_adjustments,
+        "add_inventory_cost_layer",
+        lambda *args: cost_layers.append(args),
+    )
+
+    adjustment = inventory_stock_adjustments.adjust_inventory_stock(
+        inventory.id,
+        {"quantity_delta": 3, "reason": "cycle count", "unit_cost": 2.5},
+        session,
+        user,
+    )
+
+    assert inventory.quantity == 7
+    assert adjustment.quantity_before == 4
+    assert adjustment.quantity_after == 7
+    assert adjustment.unit_cost == 2.5
+    assert adjustment.extended_cost == 7.5
+    assert adjustment.reason == "cycle count"
+    assert len(cost_layers) == 1
+    assert session.committed
+    assert not session.rolled_back
+    assert "company-1" in session.statements[0].compile().params.values()
+
+
+def test_negative_stock_adjustment_uses_fifo_and_records_consumption_cost(monkeypatch):
+    inventory = SimpleNamespace(
+        id=uuid4(),
+        company_id="company-1",
+        type="product",
+        quantity=5,
+    )
+    session = AdjustmentSession(inventory)
+    user = SimpleNamespace(role=UserRole.ADMIN, id=uuid4(), company_id="company-1")
+    consumed = []
+
+    def consume_fifo(_session, adjusted_inventory, quantity, *_args):
+        adjusted_inventory.quantity -= quantity
+        consumed.append(quantity)
+        return {"cost_amount": 6.25}
+
+    monkeypatch.setattr(inventory_stock_adjustments, "consume_inventory_fifo", consume_fifo)
+
+    adjustment = inventory_stock_adjustments.adjust_inventory_stock(
+        inventory.id,
+        {"quantity_delta": -2, "reason": "damaged stock"},
+        session,
+        user,
+    )
+
+    assert consumed == [2]
+    assert inventory.quantity == 3
+    assert adjustment.quantity_before == 5
+    assert adjustment.quantity_after == 3
+    assert adjustment.extended_cost == 6.25
+    assert session.committed
+    assert not session.rolled_back
+
+
+def test_positive_stock_adjustment_uses_fallback_unit_cost_when_unspecified(monkeypatch):
+    inventory = SimpleNamespace(
+        id=uuid4(),
+        company_id="company-1",
+        type="product",
+        quantity=1,
+    )
+    session = AdjustmentSession(inventory)
+    user = SimpleNamespace(role=UserRole.ADMIN, id=uuid4(), company_id="company-1")
+    fallback_calls = []
+    monkeypatch.setattr(
+        inventory_stock_adjustments,
+        "fallback_unit_cost",
+        lambda *_args: fallback_calls.append(True) or 1.75,
+    )
+    monkeypatch.setattr(inventory_stock_adjustments, "add_inventory_cost_layer", lambda *_args: None)
+
+    adjustment = inventory_stock_adjustments.adjust_inventory_stock(
+        inventory.id,
+        {"quantity_delta": 2, "reason": "received stock"},
+        session,
+        user,
+    )
+
+    assert fallback_calls == [True]
+    assert adjustment.unit_cost == 1.75
+    assert adjustment.extended_cost == 3.5
+
+
+def test_positive_stock_adjustment_rolls_back_if_cost_layer_creation_fails(monkeypatch):
+    inventory = SimpleNamespace(
+        id=uuid4(),
+        company_id="company-1",
+        type="product",
+        quantity=1,
+    )
+    session = AdjustmentSession(inventory)
+    user = SimpleNamespace(role=UserRole.ADMIN, id=uuid4(), company_id="company-1")
+
+    def fail_cost_layer(*_args):
+        raise RuntimeError("cost layer write failed")
+
+    monkeypatch.setattr(inventory_stock_adjustments, "add_inventory_cost_layer", fail_cost_layer)
+
+    with pytest.raises(HTTPException) as error:
+        inventory_stock_adjustments.adjust_inventory_stock(
+            inventory.id,
+            {"quantity_delta": 2, "reason": "received stock", "unit_cost": 1.75},
+            session,
+            user,
+        )
+
+    assert error.value.status_code == 500
+    assert "cost layer write failed" in error.value.detail
+    assert session.rolled_back
+    assert not session.committed
+
+
+def test_stock_adjustment_route_contract_is_preserved():
+    adjustment_routes = {
+        (route.path, method)
+        for route in isud.router.routes
+        for method in getattr(route, "methods", set())
+        if route.path.endswith("/inventory/{inventory_id}/adjustments")
+    }
+
+    assert ("/inventory/{inventory_id}/adjustments", "POST") in adjustment_routes
+    assert ("/inventory/{inventory_id}/adjustments", "GET") in adjustment_routes
+
+
 def test_stock_adjustment_permission_rejects_users_without_inventory_write(monkeypatch):
-    monkeypatch.setattr(isud, "get_user_permissions_list", lambda _user, _session: [])
+    monkeypatch.setattr(
+        inventory_stock_adjustments,
+        "get_user_permissions_list",
+        lambda _user, _session: [],
+    )
 
     with pytest.raises(HTTPException) as exc_info:
-        isud._require_stock_adjustment_permission(
+        inventory_stock_adjustments._require_stock_adjustment_permission(
             SimpleNamespace(role="employee"),
             None,
         )

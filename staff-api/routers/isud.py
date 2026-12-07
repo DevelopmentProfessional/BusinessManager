@@ -5,13 +5,13 @@
 #   Provides a single generic CRUD router mounted at
 #   `/api/v1/isud/{table_name}` that dynamically dispatches Insert,
 #   Select, Update, and Delete operations against any SQLModel table
-#   without needing a dedicated router per model.  It also hosts
-#   inventory-image management endpoints and lightweight sync-check
-#   helpers used by the frontend cache layer.
+#   without needing a dedicated router per model. Inventory-image routes
+#   are registered from their dedicated router, alongside sync-check helpers
+#   used by the frontend cache layer.
 #
 # FUNCTIONAL PARTS:
 #   [1]  Imports                        — stdlib, third-party, and local imports
-#   [2]  Constants                      — UPLOAD_DIR definition and directory creation
+#   [2]  Constants                      — upload path and generic entity policy
 #   [3]  Read Schema Map                — READ_SCHEMA_MAP dict mapping table names
 #                                         to their Pydantic read schemas
 #   [4]  Serialization Helpers          — _serialize_record, _serialize_records
@@ -26,8 +26,6 @@
 #                                         GET /{table_name}/sync
 #  [11]  Select Endpoints (GET)         — GET /{table_name}, GET /{table_name}/{id}
 #  [12]  Delete Endpoint                — DELETE /{table_name}/{id}
-#  [13]  Inventory Image Management     — POST/GET/PUT/DELETE /inventory/{id}/images/*,
-#                                         GET /inventory/images/{id}/file
 #
 # CHANGE LOG — all modifications to this file must be recorded here:
 #   Format : YYYY-MM-DD | Author | Description
@@ -47,8 +45,6 @@
 # ─── [1] IMPORTS ───────────────────────────────────────────────────────────────
 import os
 import inspect
-import uuid as uuid_module
-import jwt as pyjwt
 import logging
 import json
 import math
@@ -58,7 +54,6 @@ from typing import Type, Dict, Any, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, Header
-from fastapi.responses import FileResponse, Response
 from starlette.datastructures import UploadFile as StarletteUploadFile
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_, func, text
@@ -66,9 +61,22 @@ from sqlmodel import SQLModel, select as sql_select
 import stripe
 
 from database import get_session
+from file_storage import UPLOAD_DIR
 from email_delivery import EmailDeliveryError, send_email
+from infrastructure.document_storage import (
+    add_document_blob,
+    delete_document_file,
+    store_document_upload,
+)
+from inventory_sales import consume_sale_transaction_inventory as _consume_sale_transaction_inventory
 from models import *
 from routers.auth import SECRET_KEY, get_current_user, get_current_company_id, get_user_permissions_list, has_page_permission
+from routers.inventory_images import router as inventory_images_router
+from routers.inventory_stock_adjustments import (
+    _require_stock_adjustment_permission,
+    adjust_inventory_stock,
+    router as inventory_stock_adjustments_router,
+)
 from inventory_costing import (
     add_inventory_cost_layer,
     consume_inventory_fifo,
@@ -86,12 +94,6 @@ from service_appointments import (
 )
 
 # ─── [2] CONSTANTS ─────────────────────────────────────────────────────────────
-# Upload dir for document file cleanup on delete (used when table is "document")
-UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "uploads")
-
-# Ensure upload directory exists
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-
 # Tables without company_id (system tables, never filter by company)
 SYSTEM_TABLES = {"company", "database_connection", "document_blob", "schema_migration"}
 logger = logging.getLogger(__name__)
@@ -103,14 +105,6 @@ def _guard_managed_inventory_table(model_class: Type[SQLModel]) -> None:
             status_code=403,
             detail="Inventory cost and adjustment records are managed by dedicated stock workflows.",
         )
-
-
-def _require_stock_adjustment_permission(current_user: User, session: Session) -> None:
-    if current_user.role == UserRole.ADMIN:
-        return
-    permissions = set(get_user_permissions_list(current_user, session))
-    if "inventory:write_all" not in permissions and "inventory:admin" not in permissions:
-        raise HTTPException(status_code=403, detail="Missing permission: inventory:write_all")
 
 
 def _render_html_template(template_html: str, variables: dict[str, Any]) -> str:
@@ -267,216 +261,6 @@ def _sale_is_paid(session: Session, sale_transaction_id) -> bool:
     return bool(getattr(sale, "paid_at", None)) if sale else False
 
 
-def _consume_sale_transaction_inventory(session: Session, sale_transaction_id) -> list[dict]:
-    sale = session.get(SaleTransaction, sale_transaction_id)
-    if not sale or getattr(sale, "inventory_consumed_at", None):
-        return []
-
-    items = session.exec(
-        sql_select(SaleTransactionItem).where(SaleTransactionItem.sale_transaction_id == sale_transaction_id)
-    ).all()
-    deductions: Dict[UUID, float] = {}
-    feature_deductions = []
-    low_stock_warnings = []
-
-    def add_deduction(inventory_id, quantity):
-        if not inventory_id or quantity <= 0:
-            return
-        inventory_uuid = UUID(str(inventory_id))
-        deductions[inventory_uuid] = deductions.get(inventory_uuid, 0.0) + float(quantity)
-
-    def add_product_resources(product_id, units_sold):
-        resource_links = session.exec(
-            sql_select(ProductResource).where(
-                ProductResource.inventory_id == product_id,
-                ProductResource.company_id == sale.company_id,
-            )
-        ).all()
-        for resource_link in resource_links:
-            add_deduction(
-                resource_link.resource_id,
-                float(resource_link.quantity_per_batch or 0) * units_sold,
-            )
-
-    def add_service_resources(service_id, units_sold):
-        resource_links = session.exec(
-            sql_select(ServiceResource).where(
-                ServiceResource.service_id == service_id,
-                ServiceResource.company_id == sale.company_id,
-            )
-        ).all()
-        for resource_link in resource_links:
-            rate = (
-                float(resource_link.consumption_rate_pct) / 100
-                if resource_link.consumption_rate_pct is not None
-                else 1.0
-            )
-            add_deduction(
-                resource_link.inventory_id,
-                float(resource_link.quantity or 0) * rate * units_sold,
-            )
-
-    for sale_item in items:
-        item_type = getattr(sale_item, "item_type", None)
-        item_id = getattr(sale_item, "item_id", None)
-        qty_sold = int(getattr(sale_item, "quantity", 1) or 1)
-
-        if item_type == 'product' and item_id:
-            add_deduction(item_id, qty_sold)
-            add_product_resources(item_id, qty_sold)
-            try:
-                options = json.loads(getattr(sale_item, "options_json", None) or "[]")
-            except (TypeError, ValueError):
-                options = []
-            if isinstance(options, list) and options:
-                feature_deductions.append((UUID(str(item_id)), options, qty_sold))
-
-        elif item_type == 'mix' and item_id:
-            try:
-                raw = getattr(sale_item, 'mix_selections', None)
-                selections = json.loads(raw) if raw else []
-                for sel in selections:
-                    pid = sel.get('product_id')
-                    qty = int(sel.get('quantity', 0) or 0) * qty_sold
-                    add_deduction(pid, qty)
-                    if pid and qty > 0:
-                        add_product_resources(pid, qty)
-            except (TypeError, ValueError, AttributeError):
-                logger.exception("Could not parse mix selections for sale item %s", sale_item.id)
-
-        elif item_type == 'bundle' and item_id:
-            components = session.exec(
-                sql_select(BundleComponent).where(BundleComponent.bundle_id == item_id)
-            ).all()
-            for component in components:
-                component_inventory = session.get(Inventory, component.component_id)
-                if component_inventory is not None and (component_inventory.type or '').lower() == 'product':
-                    units = int(float(component.quantity or 0) * qty_sold)
-                    add_deduction(component.component_id, units)
-                    add_product_resources(component.component_id, units)
-
-        elif item_type == "service":
-            has_schedule_consumption = False
-            if getattr(sale, "schedule_id", None):
-                has_schedule_consumption = session.exec(
-                    sql_select(InventoryCostConsumption.id).where(
-                        InventoryCostConsumption.reference_type == "service_schedule",
-                        InventoryCostConsumption.reference_id == sale.schedule_id,
-                        InventoryCostConsumption.company_id == sale.company_id,
-                    )
-                ).first() is not None
-            if item_id and not has_schedule_consumption:
-                add_service_resources(item_id, qty_sold)
-            try:
-                options = json.loads(getattr(sale_item, "options_json", None) or "[]")
-            except (TypeError, ValueError):
-                options = []
-            if isinstance(options, list):
-                for addon in options:
-                    if not isinstance(addon, dict) or not addon.get("consume_inventory"):
-                        continue
-                    inventory_id = addon.get("linked_inventory_id")
-                    product_id = addon.get("linked_product_id")
-                    consume_per_unit = float(addon.get("consume_quantity_per_unit") or 0)
-                    addon_quantity = float(addon.get("quantity") or 0)
-                    units_to_consume = consume_per_unit * addon_quantity * qty_sold
-                    for linked_inventory_id in {inventory_id, product_id} - {None, ""}:
-                        add_deduction(linked_inventory_id, units_to_consume)
-                    if product_id:
-                        add_product_resources(UUID(str(product_id)), units_to_consume)
-
-    for inventory_id, quantity in deductions.items():
-        inventory = session.get(Inventory, inventory_id)
-        if inventory is not None:
-            quantity_before = float(getattr(inventory, "quantity", 0) or 0)
-            consume_inventory_fifo(
-                session,
-                inventory,
-                quantity,
-                "sale",
-                sale.id,
-                sale.company_id,
-            )
-            min_stock_level = getattr(inventory, "min_stock_level", None)
-            if min_stock_level is not None and inventory.quantity <= min_stock_level:
-                warning = {
-                    "inventory_id": str(inventory.id),
-                    "name": inventory.name,
-                    "quantity": inventory.quantity,
-                    "min_stock_level": min_stock_level,
-                }
-                low_stock_warnings.append(warning)
-                logger.warning(
-                    "Sale inventory consumption left stock below its minimum level",
-                    extra={
-                        "company_id": sale.company_id,
-                        "quantity_before": quantity_before,
-                        "inventory_id": warning["inventory_id"],
-                        "inventory_name": warning["name"],
-                        "quantity": warning["quantity"],
-                        "min_stock_level": warning["min_stock_level"],
-                    },
-                )
-
-    for inventory_id, options, quantity in feature_deductions:
-        combination_key = "|".join(sorted(
-            str(option.get("optionId") or option.get("option_id"))
-            for option in options
-            if isinstance(option, dict) and (option.get("optionId") or option.get("option_id"))
-        ))
-        combination = session.exec(
-            sql_select(InventoryFeatureCombination).where(
-                InventoryFeatureCombination.inventory_id == inventory_id,
-                InventoryFeatureCombination.combination_key == combination_key,
-            )
-        ).first() if combination_key else None
-        if combination is not None:
-            combination.quantity = max(0, combination.quantity - quantity)
-            session.add(combination)
-            combinations = session.exec(
-                sql_select(InventoryFeatureCombination).where(
-                    InventoryFeatureCombination.inventory_id == inventory_id
-                )
-            ).all()
-            totals: dict[UUID, int] = {}
-            for row in combinations:
-                try:
-                    option_ids = json.loads(row.option_ids_json or "[]")
-                except (TypeError, ValueError):
-                    option_ids = []
-                for option_id in option_ids:
-                    option_uuid = UUID(str(option_id))
-                    totals[option_uuid] = totals.get(option_uuid, 0) + row.quantity
-            option_rows = session.exec(
-                sql_select(InventoryFeatureOptionData).where(
-                    InventoryFeatureOptionData.inventory_id == inventory_id
-                )
-            ).all()
-            for row in option_rows:
-                row.quantity = totals.get(row.option_id, 0)
-                session.add(row)
-        else:
-            for option in options:
-                if not isinstance(option, dict):
-                    continue
-                option_id = option.get("optionId") or option.get("option_id")
-                feature_id = option.get("featureId") or option.get("feature_id")
-                if not option_id or not feature_id:
-                    continue
-                option_row = session.exec(
-                    sql_select(InventoryFeatureOptionData).where(
-                        InventoryFeatureOptionData.inventory_id == inventory_id,
-                        InventoryFeatureOptionData.feature_id == UUID(str(feature_id)),
-                        InventoryFeatureOptionData.option_id == UUID(str(option_id)),
-                    )
-                ).first()
-                if option_row is not None:
-                    option_row.quantity = max(0, option_row.quantity - quantity)
-                    session.add(option_row)
-
-    sale.inventory_consumed_at = datetime.utcnow()
-    session.add(sale)
-    return low_stock_warnings
 
 
 def _apply_schedule_execution(session: Session, schedule: Schedule, company_id: str) -> list[dict]:
@@ -802,17 +586,6 @@ def _require_isud_permission(
             return
 
     raise HTTPException(status_code=403, detail=f"Missing permission: {table_name}:{action}")
-
-def _resolve_document_path(file_path: str, upload_dir: str) -> str:
-    """Resolve path for a document file (stored path or upload_dir + basename)."""
-    if not file_path:
-        return ""
-    if os.path.isabs(file_path) and os.path.exists(file_path):
-        return file_path
-    fallback = os.path.join(upload_dir, os.path.basename(file_path))
-    if os.path.exists(fallback):
-        return fallback
-    return file_path
 
 # ─── [3] READ SCHEMA MAP (CONSTANTS) ──────────────────────────────────────────
 # Mapping of table names to their safe Read schemas (to avoid relationship serialization issues)
@@ -1557,25 +1330,14 @@ async def insert_with_file(
 
         # Handle file upload for document table
         if uploaded_file and table_name.lower() in ("document", "documents"):
-            # Generate unique filename
-            file_ext = os.path.splitext(uploaded_file.filename or "")[1]
-            unique_filename = f"{uuid_module.uuid4()}{file_ext}"
-            file_path = os.path.join(UPLOAD_DIR, unique_filename)
-
             # Read file contents
             contents = await uploaded_file.read()
-
-            # Save file to disk (best-effort; DB blob is the authoritative copy)
-            try:
-                with open(file_path, "wb") as f:
-                    f.write(contents)
-            except OSError:
-                file_path = unique_filename  # disk save failed; store filename only
+            stored_file = store_document_upload(uploaded_file.filename, contents, UPLOAD_DIR)
 
             # Add file metadata to record
-            record_data["filename"] = unique_filename
+            record_data["filename"] = stored_file.filename
             record_data["original_filename"] = uploaded_file.filename or "unknown"
-            record_data["file_path"] = file_path
+            record_data["file_path"] = stored_file.file_path
             record_data["file_size"] = len(contents)
             record_data["content_type"] = uploaded_file.content_type or "application/octet-stream"
 
@@ -1680,8 +1442,7 @@ async def insert_with_file(
     # Save file data to DocumentBlob table (separate from document metadata)
     if _file_bytes is not None:
         try:
-            blob = DocumentBlob(document_id=record.id, data=_file_bytes)
-            session.add(blob)
+            add_document_blob(session, record.id, _file_bytes)
             session.commit()
         except Exception:
             session.rollback()
@@ -2296,112 +2057,6 @@ def get_inventory_adjustments(
     ).all()
 
 
-@router.post("/inventory/{inventory_id}/adjustments")
-def adjust_inventory_stock(
-    inventory_id: UUID,
-    payload: Dict[str, Any],
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    _require_stock_adjustment_permission(current_user, session)
-
-    try:
-        raw_delta = payload.get("quantity_delta")
-        quantity_delta = float(raw_delta)
-        if isinstance(raw_delta, bool) or not math.isfinite(quantity_delta):
-            raise ValueError
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=400, detail="quantity_delta must be a finite number.")
-    if quantity_delta == 0:
-        raise HTTPException(status_code=400, detail="quantity_delta must not be zero.")
-
-    reason = str(payload.get("reason") or "").strip()
-    if not reason:
-        raise HTTPException(status_code=400, detail="A reason is required for every stock adjustment.")
-    if len(reason) > 1000:
-        raise HTTPException(status_code=400, detail="Adjustment reason must be 1000 characters or fewer.")
-
-    raw_unit_cost = payload.get("unit_cost")
-    try:
-        unit_cost = float(raw_unit_cost) if raw_unit_cost not in (None, "") else None
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=400, detail="unit_cost must be a non-negative number.")
-    if unit_cost is not None and (not math.isfinite(unit_cost) or unit_cost < 0):
-        raise HTTPException(status_code=400, detail="unit_cost must be a non-negative number.")
-
-    inventory = session.exec(
-        sql_select(Inventory)
-        .where(
-            Inventory.id == inventory_id,
-            Inventory.company_id == (current_user.company_id or ""),
-        )
-        .with_for_update()
-    ).first()
-    if not inventory:
-        raise HTTPException(status_code=404, detail="Inventory item not found.")
-    if str(inventory.type or "").lower() in {"asset", "location"}:
-        raise HTTPException(
-            status_code=400,
-            detail="Assets and locations are managed through their dedicated workflows.",
-        )
-    if str(inventory.type or "").lower() != "resource" and not quantity_delta.is_integer():
-        raise HTTPException(status_code=400, detail="Only resource stock adjustments may be fractional.")
-
-    quantity_before = max(0.0, float(inventory.quantity or 0))
-    quantity_after = quantity_before + quantity_delta
-    if quantity_after < 0:
-        raise HTTPException(status_code=409, detail="An adjustment cannot reduce stock below zero.")
-
-    adjustment = InventoryStockAdjustment(
-        inventory_id=inventory.id,
-        user_id=current_user.id,
-        quantity_before=quantity_before,
-        quantity_delta=quantity_delta,
-        quantity_after=quantity_after,
-        reason=reason,
-        company_id=current_user.company_id,
-    )
-    session.add(adjustment)
-    try:
-        session.flush()
-        if quantity_delta > 0:
-            resolved_unit_cost = unit_cost if unit_cost is not None else fallback_unit_cost(session, inventory)
-            add_inventory_cost_layer(
-                session,
-                inventory,
-                quantity_delta,
-                resolved_unit_cost,
-                "stock_adjustment",
-                adjustment.id,
-                current_user.company_id,
-            )
-            inventory.quantity = quantity_after
-            adjustment.unit_cost = resolved_unit_cost
-            adjustment.extended_cost = resolved_unit_cost * quantity_delta if resolved_unit_cost is not None else None
-            session.add(inventory)
-            session.add(adjustment)
-        else:
-            result = consume_inventory_fifo(
-                session,
-                inventory,
-                -quantity_delta,
-                "stock_adjustment",
-                adjustment.id,
-                current_user.company_id,
-            )
-            adjustment.extended_cost = result["cost_amount"]
-            session.add(adjustment)
-
-        session.commit()
-    except Exception as exc:
-        session.rollback()
-        logger.exception("Failed to adjust inventory stock for item %s", inventory_id)
-        raise HTTPException(status_code=500, detail=f"Failed to adjust inventory stock: {exc}")
-
-    session.refresh(adjustment)
-    return adjustment
-
-
 # ===== SYNC CHECK ENDPOINT (lightweight count + max timestamp) =====
 
 @router.get("/{table_name}/sync")
@@ -2843,12 +2498,7 @@ async def delete_by_id(
     # Remove file from disk before the DB transaction for document deletes
     if table_name.lower() in ("document", "documents"):
         if hasattr(record, "file_path") and record.file_path:
-            path = _resolve_document_path(record.file_path, UPLOAD_DIR)
-            if path and os.path.exists(path):
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
+            delete_document_file(record.file_path, UPLOAD_DIR)
 
     # Cascade-delete / nullify all FK-dependent rows first
     _cascade_delete(session, table_name, record_id, record)
@@ -2877,264 +2527,5 @@ async def delete_by_id(
 # ─── [13] INVENTORY IMAGE MANAGEMENT ENDPOINTS ────────────────────────────────
 # ===== INVENTORY IMAGE MANAGEMENT ENDPOINTS =====
 
-def _image_to_read(img: InventoryImage) -> InventoryImageRead:
-    """Build InventoryImageRead from an ORM instance, setting has_file correctly."""
-    return InventoryImageRead(
-        id=img.id,
-        inventory_id=img.inventory_id,
-        image_url=img.image_url,
-        file_path=img.file_path,
-        file_name=img.file_name,
-        mime_type=img.mime_type,
-        has_file=(img.image_data is not None) or bool(img.file_path),
-        is_primary=img.is_primary,
-        sort_order=img.sort_order,
-        created_at=img.created_at,
-        updated_at=img.updated_at,
-    )
-
-@router.post("/inventory/{inventory_id}/images/url")
-async def add_inventory_image_url(
-    inventory_id: UUID,
-    image_data: dict,
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    """Add an image URL to an inventory item"""
-    # Verify inventory exists and belongs to user's company
-    inventory = session.get(Inventory, inventory_id)
-    if not inventory or (current_user.company_id and inventory.company_id != current_user.company_id):
-        raise HTTPException(status_code=404, detail="Inventory item not found")
-    
-    from sqlalchemy import func as sa_func, update as sa_update
-    existing_count = session.exec(
-        sql_select(sa_func.count()).select_from(InventoryImage).where(InventoryImage.inventory_id == inventory_id)
-    ).one()
-
-    image = InventoryImage(
-        inventory_id=inventory_id,
-        image_url=image_data.get("image_url"),
-        is_primary=image_data.get("is_primary", existing_count == 0),
-        sort_order=image_data.get("sort_order", existing_count),
-        company_id=inventory.company_id,
-    )
-
-    if image.is_primary:
-        session.execute(
-            sa_update(InventoryImage)
-            .where(InventoryImage.inventory_id == inventory_id)
-            .values(is_primary=False)
-        )
-    
-    session.add(image)
-    session.commit()
-    session.refresh(image)
-    
-    return _image_to_read(image)
-
-
-@router.post("/inventory/{inventory_id}/images/upload")
-async def upload_inventory_image_file(
-    inventory_id: UUID,
-    file: UploadFile,
-    is_primary: bool = False,
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    """Upload an image file for an inventory item. Bytes are stored directly in the database."""
-    inventory = session.get(Inventory, inventory_id)
-    if not inventory or (current_user.company_id and inventory.company_id != current_user.company_id):
-        raise HTTPException(status_code=404, detail="Inventory item not found")
-
-    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
-    if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail="Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed.")
-
-    max_size_bytes = 5 * 1024 * 1024  # 5MB
-    content = await file.read()
-    if len(content) > max_size_bytes:
-        raise HTTPException(
-            status_code=400,
-            detail=f"File too large. Max 5MB. Current: {len(content) / 1024 / 1024:.1f}MB",
-        )
-
-    # COUNT only — avoids loading binary blobs of existing images into memory
-    from sqlalchemy import func as sa_func
-    existing_count = session.exec(
-        sql_select(sa_func.count()).select_from(InventoryImage).where(InventoryImage.inventory_id == inventory_id)
-    ).one()
-    is_first = existing_count == 0
-
-    image = InventoryImage(
-        inventory_id=inventory_id,
-        file_name=file.filename,
-        mime_type=file.content_type,
-        image_data=content,          # Store bytes in the database — survives redeployments
-        # Legacy DBs may still enforce check_image_source requiring file_path when image_url is null.
-        # Keep a non-null marker path for compatibility; actual bytes remain in image_data.
-        file_path=f"db://inventory-image/{uuid_module.uuid4()}",
-        is_primary=is_primary or is_first,
-        sort_order=existing_count,
-        company_id=inventory.company_id,
-    )
-
-    if image.is_primary:
-        # Bulk-unset without loading binary blobs
-        from sqlalchemy import update as sa_update
-        session.execute(
-            sa_update(InventoryImage)
-            .where(InventoryImage.inventory_id == inventory_id)
-            .values(is_primary=False)
-        )
-
-    session.add(image)
-    session.commit()
-    session.refresh(image)
-
-    return _image_to_read(image)
-
-
-@router.get("/inventory/{inventory_id}/images")
-async def get_inventory_images(
-    inventory_id: UUID,
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    """Get all images for an inventory item"""
-    inventory = session.get(Inventory, inventory_id)
-    if not inventory or (current_user.company_id and inventory.company_id != current_user.company_id):
-        raise HTTPException(status_code=404, detail="Inventory item not found")
-
-    stmt = sql_select(InventoryImage).where(
-        and_(
-            InventoryImage.inventory_id == inventory_id,
-            # Keep compatibility with older rows where company_id may be null.
-            (InventoryImage.company_id == inventory.company_id) | (InventoryImage.company_id.is_(None))
-        )
-    ).order_by(InventoryImage.sort_order)
-    
-    images = session.exec(stmt).all()
-    return [_image_to_read(img) for img in images]
-
-
-@router.put("/inventory/images/{image_id}")
-async def update_inventory_image(
-    image_id: UUID,
-    image_data: InventoryImageUpdate,
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    """Update an inventory image"""
-    image = session.get(InventoryImage, image_id)
-    if not image:
-        raise HTTPException(status_code=404, detail="Image not found")
-
-    inventory = session.get(Inventory, image.inventory_id)
-    if not inventory or (current_user.company_id and inventory.company_id != current_user.company_id):
-        raise HTTPException(status_code=404, detail="Image not found")
-    
-    # Update fields
-    update_data = image_data.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(image, field, value)
-    
-    # If setting as primary, unset others for this inventory item
-    if image_data.is_primary:
-        stmt = sql_select(InventoryImage).where(
-            and_(
-                InventoryImage.inventory_id == image.inventory_id,
-                InventoryImage.id != image_id
-            )
-        )
-        other_images = session.exec(stmt).all()
-        for other_image in other_images:
-            other_image.is_primary = False
-            session.add(other_image)
-    
-    session.add(image)
-    session.commit()
-    session.refresh(image)
-    
-    return _image_to_read(image)
-
-
-@router.delete("/inventory/images/{image_id}")
-async def delete_inventory_image(
-    image_id: UUID,
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    """Delete an inventory image"""
-    image = session.get(InventoryImage, image_id)
-    if not image:
-        raise HTTPException(status_code=404, detail="Image not found")
-
-    inventory = session.get(Inventory, image.inventory_id)
-    if not inventory or (current_user.company_id and inventory.company_id != current_user.company_id):
-        raise HTTPException(status_code=404, detail="Image not found")
-    
-    # Delete file if it exists
-    if image.file_path and os.path.exists(image.file_path):
-        try:
-            os.remove(image.file_path)
-        except OSError:
-            pass
-    
-    session.delete(image)
-    session.commit()
-    
-    return {"message": "Image deleted successfully"}
-
-
-@router.get("/inventory/images/{image_id}/file")
-async def serve_inventory_image_file(
-    image_id: UUID,
-    request: Request,
-    session: Session = Depends(get_session),
-):
-    """Serve an inventory image.
-
-    Reads bytes from the database (image_data column) so images persist across
-    redeployments. Falls back to disk (file_path) for legacy pre-migration records.
-    Requires an Authorization: Bearer header; browser consumers fetch the bytes
-    and render them through an in-memory blob URL.
-    """
-    auth_header = request.headers.get("Authorization", "")
-    raw_token = auth_header[7:] if auth_header.startswith("Bearer ") else ""
-    if not raw_token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-
-    try:
-        claims = pyjwt.decode(raw_token, SECRET_KEY, algorithms=["HS256"])
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-
-    image = session.get(InventoryImage, image_id)
-    if not image:
-        raise HTTPException(status_code=404, detail="Image not found")
-
-    inventory = session.get(Inventory, image.inventory_id)
-    if not inventory:
-        raise HTTPException(status_code=404, detail="Inventory item not found")
-
-    token_company_id = claims.get("company_id") if isinstance(claims, dict) else None
-    if token_company_id and inventory.company_id != token_company_id:
-        raise HTTPException(status_code=404, detail="Image not found")
-
-    # Primary path: bytes stored in the database
-    # Cast to bytes explicitly — psycopg2 may return memoryview for BYTEA columns
-    if image.image_data is not None:
-        media_type = image.mime_type or "image/jpeg"
-        return Response(
-            content=bytes(image.image_data),
-            media_type=media_type,
-            headers={"Cache-Control": "private, max-age=86400"},
-        )
-
-    # Legacy fallback: file stored on disk (pre-migration uploads)
-    if image.file_path:
-        path = _resolve_document_path(image.file_path, UPLOAD_DIR)
-        if os.path.exists(path):
-            return FileResponse(path, media_type=image.mime_type or None, filename=image.file_name)
-
-    raise HTTPException(status_code=404, detail="Image data not found")
+router.include_router(inventory_images_router)
+router.include_router(inventory_stock_adjustments_router)
