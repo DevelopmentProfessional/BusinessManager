@@ -1,0 +1,29 @@
+version: 0.0
+os: linux
+files:
+  - source: /
+    destination: /opt/businessmanager
+    overwrite: true
+file_exists_behavior: OVERWRITE
+hooks:
+  BeforeInstall:
+    - location: Shared/scripts/stop_server.sh
+      timeout: 60
+      runas: root
+  AfterInstall:
+    - location: Shared/scripts/configure_security_environment.sh
+      timeout: 120
+      runas: root
+    - location: Shared/scripts/install_dependencies.sh
+      timeout: 300
+      runas: root
+    - location: setup_server.sh
+      timeout: 180
+      runas: root
+    - location: Shared/scripts/seed_company_75597.sh
+      timeout: 300
+      runas: root
+  ApplicationStart:
+    - location: Shared/scripts/restart_server.sh
+      timeout: 180
+      runas: root

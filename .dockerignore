@@ -1,0 +1,14 @@
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+staff-portal/
+client-portal/
+client-api/
+node_modules/
+staff-api/uploads/
+*.db
+.env
+config/ssl/
+.git/
+regressiontest/
