@@ -55,6 +55,9 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
   const [showPasswordReset, setShowPasswordReset] = useState(false);
+  const [installPlatform, setInstallPlatform] = useState("");
+  const [installMessage, setInstallMessage] = useState("");
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
   const [resetData, setResetData] = useState({
     username: "",
     new_password: "",
@@ -64,6 +67,46 @@ const Login = () => {
   const navigate = useNavigate();
   const { setUser, setToken, setPermissions } = useStore();
   // Login page respects the active theme (light or dark) from store
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault();
+      setDeferredInstallPrompt(event);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+  }, []);
+
+  const handleInstallClick = async (platform) => {
+    setInstallPlatform(platform);
+    setInstallMessage(
+      platform === "iphone"
+        ? "On your iPhone, open this page in Safari, tap Share, then choose Add to Home Screen."
+        : "In your browser menu, choose Install app or Add to Home screen."
+    );
+
+    if (platform !== "android" || !deferredInstallPrompt) {
+      return;
+    }
+
+    setInstallMessage("Opening the Android install prompt…");
+    try {
+      const installPrompt = deferredInstallPrompt;
+      await installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      setDeferredInstallPrompt(null);
+      setInstallMessage(
+        outcome === "accepted"
+          ? "App installed. You can open it from your Home Screen."
+          : "Installation was cancelled. You can install it later from your browser menu."
+      );
+    } catch (installError) {
+      console.error("Unable to open the Android install prompt:", installError);
+      setDeferredInstallPrompt(null);
+      setInstallMessage("The install prompt could not be opened. In your browser menu, choose Install app or Add to Home screen.");
+    }
+  };
 
   // ─── [6] COOKIE HELPERS ─────────────────────────────────────────────────────
   const getCookie = (name) => {
@@ -388,6 +431,46 @@ const Login = () => {
                 "Sign in"
               )}
             </button>
+
+            <div className="space-y-2 pt-2">
+              <p className="text-center text-gray-500 dark:text-gray-400 text-sm">
+                Add this app to your Home Screen
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleInstallClick("iphone")}
+                  className="border border-gray-300 dark:border-gray-600 dark:text-gray-200 flex-1 hover:bg-gray-100 dark:hover:bg-gray-700 px-3 py-2 rounded-lg text-gray-700 text-sm"
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.47-2.08-.5-3.23 0-1.44.63-2.2.45-3.08-.35C2.72 15.1 3.4 7.3 8.96 7.01c1.34.07 2.27.74 3.08.8 1.21-.25 2.37-.94 3.67-.84 1.56.13 2.73.74 3.5 1.83-3.22 1.93-2.46 6.17.48 7.35-.59 1.55-1.38 3.08-2.64 4.13M11.9 6.99c-.15-2.3 1.71-4.19 3.85-4.37.3 2.6-2.36 4.57-3.85 4.37Z" />
+                    </svg>
+                    Install on iPhone
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleInstallClick("android")}
+                  className="border border-gray-300 dark:border-gray-600 dark:text-gray-200 flex-1 hover:bg-gray-100 dark:hover:bg-gray-700 px-3 py-2 rounded-lg text-gray-700 text-sm"
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M7.05 7.25a5.55 5.55 0 0 1 9.9 0H7.05ZM5.7 8.35h12.6v7.4a1.4 1.4 0 0 1-1.4 1.4H7.1a1.4 1.4 0 0 1-1.4-1.4v-7.4ZM3.2 9.1a1 1 0 0 1 1 1v4.1a1 1 0 1 1-2 0v-4.1a1 1 0 0 1 1-1Zm17.6 0a1 1 0 0 1 1 1v4.1a1 1 0 1 1-2 0v-4.1a1 1 0 0 1 1-1ZM8 17.65h2v3.1a1 1 0 1 1-2 0v-3.1Zm6 0h2v3.1a1 1 0 1 1-2 0v-3.1Z" />
+                      <path d="m6.8 5.95-1.3-2.2M17.2 5.95l1.3-2.2" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.2" />
+                      <circle cx="9" cy="11.25" r=".65" fill="var(--install-icon-eye, #fff)" />
+                      <circle cx="15" cy="11.25" r=".65" fill="var(--install-icon-eye, #fff)" />
+                    </svg>
+                    Install on Android
+                  </span>
+                </button>
+              </div>
+              {installPlatform && (
+                <p className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 p-3 rounded-lg text-gray-700 text-sm" role="status">
+                  {installMessage}
+                </p>
+              )}
+            </div>
           </form>
         ) : (
           <div className="mt-8">
