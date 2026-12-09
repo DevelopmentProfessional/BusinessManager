@@ -5,11 +5,11 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.datastructures import Headers, UploadFile
 
-from models import Document, DocumentBlob, UserRole
+from models import Document, DocumentBlob, UserRole, UserUndoAction
 from routers import document_files, isud
-from starlette.datastructures import UploadFile as StarletteUploadFile
 
 
 class FakeSession:
@@ -46,10 +46,24 @@ class FakeResult:
     def first(self):
         return self.rows[0] if self.rows else None
 
+    def all(self):
+        return self.rows
+
 
 class FakeDocumentCreationSession(FakeSession):
+    def __init__(self, fail_blob_commit):
+        super().__init__()
+        self.fail_blob_commit = fail_blob_commit
+        self.commit_attempts = []
+
     def flush(self):
         pass
+
+    def commit(self):
+        self.commit_attempts.append(type(self.added[-1]))
+        if self.fail_blob_commit and self.commit_attempts[-1] is DocumentBlob:
+            raise SQLAlchemyError("blob commit failed")
+        super().commit()
 
 
 def test_main_app_keeps_document_file_route_contract():
@@ -63,6 +77,7 @@ def test_main_app_keeps_document_file_route_contract():
 
     assert {
         ("/api/v1/documents/upload", "POST"),
+        ("/api/v1/isud/{table_name}/insert", "POST"),
         ("/api/v1/documents/{document_id}/file", "GET"),
         ("/api/v1/documents/{document_id}/download", "GET"),
         ("/api/v1/documents/{document_id}/content", "GET"),
@@ -77,8 +92,11 @@ def test_main_app_keeps_document_file_route_contract():
     } <= registered
 
 
-def test_document_upload_keeps_disk_and_database_blob_copies(monkeypatch, tmp_path):
-    session = FakeSession()
+@pytest.mark.parametrize("fail_blob_commit", [False, True])
+def test_document_upload_keeps_disk_and_database_blob_copies(
+    monkeypatch, tmp_path, caplog, fail_blob_commit
+):
+    session = FakeDocumentCreationSession(fail_blob_commit)
     user = SimpleNamespace(id=uuid4(), company_id="company-1")
     upload = UploadFile(
         filename="signed-agreement.pdf",
@@ -106,12 +124,17 @@ def test_document_upload_keeps_disk_and_database_blob_copies(monkeypatch, tmp_pa
     assert (tmp_path / document.filename).read_bytes() == b"document bytes"
     assert blob.document_id == document.id
     assert blob.data == b"document bytes"
-    assert session.commits == 2
-    assert session.rollbacks == 0
+    assert session.commit_attempts == [Document, DocumentBlob]
+    assert session.commits == (1 if fail_blob_commit else 2)
+    assert session.rollbacks == int(fail_blob_commit)
+    assert ("Could not save the database copy of document" in caplog.text) == fail_blob_commit
 
 
-def test_generic_multipart_document_create_uses_shared_storage(monkeypatch, tmp_path):
-    upload = StarletteUploadFile(
+@pytest.mark.parametrize("fail_blob_commit", [False, True])
+def test_generic_multipart_document_create_uses_shared_storage(
+    monkeypatch, tmp_path, caplog, fail_blob_commit
+):
+    upload = UploadFile(
         filename="legacy-upload.txt",
         file=BytesIO(b"created through ISUD"),
         headers=Headers({"content-type": "text/plain"}),
@@ -123,28 +146,33 @@ def test_generic_multipart_document_create_uses_shared_storage(monkeypatch, tmp_
         async def form(self):
             return {"file": upload, "description": "Uploaded through generic CRUD"}
 
-    session = FakeDocumentCreationSession()
+    session = FakeDocumentCreationSession(fail_blob_commit)
     user = SimpleNamespace(id=uuid4(), company_id="company-1", role=UserRole.ADMIN)
     monkeypatch.setattr(isud, "UPLOAD_DIR", str(tmp_path))
-    monkeypatch.setattr(isud, "get_model_class", lambda _table_name: Document)
     monkeypatch.setattr(isud, "_require_isud_permission", lambda *_args: None)
-    monkeypatch.setattr(isud, "_sanitize_contact_verification_fields", lambda *_args: None)
-    monkeypatch.setattr(isud, "_extract_entity_title", lambda *_args: "Document")
-    monkeypatch.setattr(isud, "_record_undo_action", lambda **_kwargs: None)
-    monkeypatch.setattr(isud, "_serialize_record", lambda record, *_args: {"id": str(record.id)})
 
     result = asyncio.run(
-        isud.insert_with_file("documents", MultipartRequest(), session, user)
+        isud.insert_with_file("document", MultipartRequest(), session, user)
     )
 
     document = next(record for record in session.added if isinstance(record, Document))
     blob = next(record for record in session.added if isinstance(record, DocumentBlob))
-    assert result == {"id": str(document.id)}
-    assert document.description == "Uploaded through generic CRUD"
+    undo = next(record for record in session.added if isinstance(record, UserUndoAction))
+    assert result["id"] == str(document.id)
+    assert result["description"] == "Uploaded through generic CRUD"
+    assert "company_id" not in result
     assert document.company_id == "company-1"
+    assert undo.user_id == user.id
+    assert undo.action_type == "INSERT"
+    assert undo.record_id == str(document.id)
+    assert undo.entity_title == "legacy-upload.txt"
     assert blob.document_id == document.id
     assert blob.data == b"created through ISUD"
     assert (tmp_path / document.filename).read_bytes() == b"created through ISUD"
+    assert session.commit_attempts == [Document, UserUndoAction, DocumentBlob]
+    assert session.commits == (2 if fail_blob_commit else 3)
+    assert session.rollbacks == int(fail_blob_commit)
+    assert ("Could not save the database copy of document" in caplog.text) == fail_blob_commit
 
 
 def test_document_access_preserves_tenant_and_owner_rules():

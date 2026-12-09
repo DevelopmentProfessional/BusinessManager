@@ -44,6 +44,14 @@ from models import (
     ServiceEmployee,
     AssetUnit,
 )
+from domain.booking_cancellation import (
+    calculate_locked_booking_refund,
+    calculate_soft_booking_cancellation_charge,
+)
+from domain.booking_availability import (
+    appointment_slots_overlap,
+    first_available_employee,
+)
 
 def _get_company_stripe_secret(company_id: str | None, session: Session) -> str:
     if company_id:
@@ -115,17 +123,12 @@ def _find_available_employee(
         )
     ).all()
 
-    for se in se_rows:
-        emp_id = str(se.user_id)
-        conflict = any(
-            str(s.employee_id) == emp_id
-            and slot_start < (s.appointment_date + timedelta(minutes=s.duration_minutes or 60))
-            and slot_end > s.appointment_date
-            for s in existing
-        )
-        if not conflict:
-            return emp_id
-    return None
+    return first_available_employee(
+        [str(service_employee.user_id) for service_employee in se_rows],
+        existing,
+        slot_start,
+        slot_end,
+    )
 
 
 def _check_assets_available(
@@ -196,7 +199,12 @@ def _check_assets_available(
                 or linked.duration_minutes
                 or 60
             )
-            if not (slot_start < occupied_end and asset_slot_end > linked.appointment_date):
+            if not appointment_slots_overlap(
+                slot_start,
+                asset_slot_end,
+                linked.appointment_date,
+                occupied_end,
+            ):
                 has_free = True
                 break
         if not has_free:
@@ -264,10 +272,15 @@ def _reserve_assets_for_schedule(schedule: Schedule, company_id: str, session: S
             other_reqs = requirements_by_service.get(other.service_id, [])
             overlapping = [
                 req for req in other_reqs
-                if current_start < other.appointment_date + timedelta(
-                    minutes=req.asset_duration_minutes or other.duration_minutes or 60
+                if appointment_slots_overlap(
+                    current_start,
+                    current_end,
+                    other.appointment_date,
+                    other.appointment_date
+                    + timedelta(
+                        minutes=req.asset_duration_minutes or other.duration_minutes or 60
+                    ),
                 )
-                and current_end > other.appointment_date
             ]
             if overlapping:
                 blocked_ids.add(other.id)
@@ -551,14 +564,19 @@ def cancel_booking(
 
     if booking.booking_mode == "soft":
         # Charge cancellation percentage of service price
-        fee = round((settings.cancellation_percentage / 100.0) * (svc.price if svc else 0.0), 2)
+        fee = calculate_soft_booking_cancellation_charge(
+            settings.cancellation_percentage,
+            svc.price if svc else None,
+        )
         booking.cancellation_charge = fee
         booking.status = "cancelled"
 
     elif booking.booking_mode == "locked":
         # Refund via Stripe
-        refund_pct = settings.refund_percentage / 100.0
-        refund_amt = round(refund_pct * booking.amount_paid, 2)
+        refund_amt = calculate_locked_booking_refund(
+            settings.refund_percentage,
+            booking.amount_paid,
+        )
         booking.refund_amount = refund_amt
         booking.status = "cancelled"
 

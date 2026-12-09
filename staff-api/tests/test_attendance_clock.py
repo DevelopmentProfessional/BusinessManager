@@ -44,9 +44,13 @@ def _admin_user(company_id="company-a"):
     return SimpleNamespace(id=uuid4(), role=UserRole.ADMIN, company_id=company_id)
 
 
+def _session_with_unrestricted_entitlements(*results):
+    return _AttendanceSession(None, *results)
+
+
 def test_clock_in_creates_a_company_scoped_attendance_record():
     user = _admin_user()
-    session = _AttendanceSession(None)
+    session = _session_with_unrestricted_entitlements(None)
 
     record = auth.clock_in_attendance(user, session)
 
@@ -62,7 +66,7 @@ def test_clock_in_creates_a_company_scoped_attendance_record():
 def test_clock_in_reuses_an_existing_open_record():
     user = _admin_user()
     open_record = Attendance(user_id=user.id, company_id=user.company_id, date=datetime.utcnow(), clock_in=datetime.utcnow())
-    session = _AttendanceSession(open_record)
+    session = _session_with_unrestricted_entitlements(open_record)
 
     result = auth.clock_in_attendance(user, session)
 
@@ -75,7 +79,7 @@ def test_clock_out_closes_the_open_record_and_calculates_hours():
     user = _admin_user()
     clock_in = datetime.utcnow() - timedelta(hours=1, minutes=30)
     open_record = Attendance(user_id=user.id, company_id=user.company_id, date=clock_in, clock_in=clock_in)
-    session = _AttendanceSession(open_record)
+    session = _session_with_unrestricted_entitlements(open_record)
 
     result = auth.clock_out_attendance(user, session)
 
@@ -88,7 +92,7 @@ def test_clock_out_closes_the_open_record_and_calculates_hours():
 
 def test_clock_out_requires_an_open_record():
     user = _admin_user()
-    session = _AttendanceSession(None)
+    session = _session_with_unrestricted_entitlements(None)
 
     with pytest.raises(HTTPException) as error:
         auth.clock_out_attendance(user, session)
@@ -114,7 +118,7 @@ def test_attendance_status_restores_an_open_shift_and_today_total():
         clock_out=now - timedelta(hours=2),
         total_hours=1.0,
     )
-    session = _AttendanceSession(open_record, [completed_record])
+    session = _session_with_unrestricted_entitlements(open_record, [completed_record])
 
     result = auth.get_current_attendance_status(user, session)
 

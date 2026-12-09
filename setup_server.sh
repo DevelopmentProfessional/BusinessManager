@@ -90,6 +90,31 @@ ReadWritePaths=/opt/businessmanager/staff-api/uploads
 WantedBy=multi-user.target
 EOF
 
+# Staff API scheduled worker
+cat > /etc/systemd/system/staff-api-worker.service << 'EOF'
+[Unit]
+Description=BusinessManager Staff API Scheduled Worker
+After=network.target docker.service staff-api.service
+Requires=staff-api.service
+
+[Service]
+User=businessmanager
+Group=businessmanager
+WorkingDirectory=/opt/businessmanager/staff-api
+EnvironmentFile=/opt/businessmanager/staff-api/.env
+EnvironmentFile=-/opt/businessmanager/staff-api/.security.env
+ExecStart=/usr/bin/python3.11 worker.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 # Client API systemd service
 cat > /etc/systemd/system/client-api.service << 'EOF'
 [Unit]
@@ -309,8 +334,9 @@ systemctl daemon-reload
 timedatectl set-timezone Atlantic/Bermuda || true
 
 # Enable services to run continuously (not scheduled)
-systemctl enable staff-api client-api company-api
+systemctl enable staff-api staff-api-worker client-api company-api
 systemctl start staff-api
+systemctl start staff-api-worker
 systemctl start client-api
 systemctl start company-api
 
@@ -322,6 +348,7 @@ systemctl restart nginx
 
 echo "=== Service Status ==="
 systemctl status staff-api --no-pager | tail -3
+systemctl status staff-api-worker --no-pager | tail -3
 systemctl status client-api --no-pager | tail -3
 echo "=== Nginx Status ==="
 systemctl status nginx --no-pager | tail -3

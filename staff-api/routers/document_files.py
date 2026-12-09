@@ -12,11 +12,12 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse
 from sqlmodel import select as sql_select
 
+from application.document_lifecycle import prepare_document_upload
 from database import get_session
 from file_storage import UPLOAD_DIR, resolve_upload_path as _resolve_document_path
 from infrastructure.document_storage import (
-    add_document_blob,
-    store_document_upload,
+    LocalDocumentUploadStorage,
+    commit_document_blob_copy,
     upsert_document_blob,
     write_document_file,
 )
@@ -47,28 +48,22 @@ async def document_upload(
     current_user: User = Depends(get_current_user),
 ):
     """Upload a file and create a document record. Metadata CRUD is via isud."""
-    # Read file contents into memory
     contents = await file.read()
-    file_size = len(contents)
-    stored_file = store_document_upload(file.filename, contents, _UPLOAD_DIR)
-    unique_filename = stored_file.filename
-    path = stored_file.file_path
-
-    parsed_entity_id = UUID(entity_id) if entity_id else None
-    parsed_category_id = UUID(category_id) if category_id else None
-    doc = Document(
-        filename=unique_filename,
-        original_filename=file.filename or "unknown",
-        file_path=path,
-        file_size=file_size,
-        content_type=file.content_type or "application/octet-stream",
-        description=description,
-        entity_type=entity_type,
-        entity_id=parsed_entity_id,
-        category_id=parsed_category_id,
-        owner_id=current_user.id,
-        company_id=current_user.company_id or "",
+    prepared_upload = prepare_document_upload(
+        LocalDocumentUploadStorage(_UPLOAD_DIR),
+        metadata={
+            "description": description,
+            "entity_type": entity_type,
+            "entity_id": UUID(entity_id) if entity_id else None,
+            "category_id": UUID(category_id) if category_id else None,
+            "owner_id": current_user.id,
+            "company_id": current_user.company_id or "",
+        },
+        original_filename=file.filename,
+        content_type=file.content_type,
+        content=contents,
     )
+    doc = Document(**prepared_upload.metadata)
     session.add(doc)
     try:
         session.commit()
@@ -77,16 +72,9 @@ async def document_upload(
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     session.refresh(doc)
 
-    # Capture response before blob save (blob failure may invalidate session objects)
+    # Capture the response before the blob transaction can expire the record.
     doc_response = doc.model_dump(mode='json')
-
-    # Save file data to DocumentBlob (survives filesystem wipes / redeploys)
-    try:
-        add_document_blob(session, doc.id, contents)
-        session.commit()
-    except Exception:
-        session.rollback()
-
+    commit_document_blob_copy(session, doc.id, prepared_upload.content)
     return doc_response
 
 

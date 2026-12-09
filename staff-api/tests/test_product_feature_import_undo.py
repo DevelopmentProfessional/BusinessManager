@@ -5,6 +5,7 @@ from uuid import uuid4
 from models import (
     DescriptiveFeature,
     FeatureOption,
+    Inventory,
     InventoryFeature,
     InventoryFeatureCombination,
     InventoryFeatureOptionData,
@@ -27,14 +28,15 @@ class _UndoSession:
         self.action = action
         self.added = []
         self.deleted = []
+        self.records = {}
         self.committed = False
         self.rolled_back = False
 
     def exec(self, _query):
         return _Result(self.action)
 
-    def get(self, _model, _record_id):
-        return None
+    def get(self, model, record_id):
+        return self.records.get((model, record_id))
 
     def add(self, record):
         self.added.append(record)
@@ -112,5 +114,26 @@ def test_undo_restores_deleted_feature_bundle_in_dependency_order():
         InventoryFeatureCombination,
     ]
     assert session.deleted == [action]
+    assert session.committed is True
+    assert session.rolled_back is False
+
+
+def test_undo_insert_removes_existing_record_and_consumes_action():
+    record_id = uuid4()
+    existing_record = object()
+    action = UserUndoAction(
+        user_id=uuid4(),
+        action_type="INSERT",
+        table_name="inventory",
+        record_id=str(record_id),
+        entity_title="Inventory item",
+    )
+    session = _UndoSession(action)
+    session.records[(Inventory, record_id)] = existing_record
+
+    result = isud.undo_last_action(session, SimpleNamespace(id=uuid4(), company_id="company-a"))
+
+    assert result == {"success": True, "message": "Undid creation of Inventory item"}
+    assert session.deleted == [existing_record, action]
     assert session.committed is True
     assert session.rolled_back is False

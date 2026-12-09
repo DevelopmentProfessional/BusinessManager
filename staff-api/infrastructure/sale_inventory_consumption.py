@@ -192,7 +192,8 @@ class SqlModelSaleInventoryConsumptionRepository:
                 sorted(
                     str(option.get("optionId") or option.get("option_id"))
                     for option in deduction.options
-                    if isinstance(option, dict) and (option.get("optionId") or option.get("option_id"))
+                    if isinstance(option, dict)
+                    and (option.get("optionId") or option.get("option_id"))
                 )
             )
             combination = (

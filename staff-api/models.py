@@ -57,6 +57,7 @@ from enum import Enum
 from pydantic import field_validator
 import re
 import bcrypt
+from domain.asset_units import ASSET_UNIT_STATES
 
 
 _LUNCH_START_PATTERN = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
@@ -525,8 +526,6 @@ class InventoryPurchaseUnitRead(SQLModel):
 
 
 # ─── 6c ASSET UNIT MODEL ───────────────────────────────────────────────────────
-
-ASSET_UNIT_STATES = {"available", "in_use", "maintenance", "arriving_soon"}
 
 class AssetUnit(BaseModel, table=True):
     """Tracks one individual physical unit of an ASSET inventory item."""

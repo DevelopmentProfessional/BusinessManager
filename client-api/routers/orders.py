@@ -40,6 +40,20 @@ from models import (
     Schedule,
     Service,
 )
+from domain.order_payments import (
+    InvalidOrderPaymentBinding,
+    normalize_order_payment_method,
+    validate_order_payment_binding,
+)
+from application.order_checkout import (
+    CheckoutItemUnavailable,
+    InvalidCheckoutItem,
+    parse_optional_uuid as parse_checkout_uuid,
+    resolve_checkout_item,
+)
+from application.order_inventory import deduct_order_inventory
+from infrastructure.order_catalog import SqlModelCheckoutCatalogRepository
+from infrastructure.order_inventory import SqlModelClientOrderInventoryRepository
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 limiter = Limiter(key_func=get_remote_address)
@@ -52,15 +66,7 @@ def _utcnow() -> datetime:
 
 
 def _parse_optional_uuid(value: str | UUID | None, field_name: str, item_name: str) -> UUID | None:
-    if value in (None, ""):
-        return None
-    if isinstance(value, UUID):
-        return value
-    try:
-        return UUID(str(value))
-    except (TypeError, ValueError):
-        logger.warning("Checkout received invalid %s for item '%s': %r", field_name, item_name, value)
-        return None
+    return parse_checkout_uuid(value, field_name, item_name)
 
 
 def _order_to_read(o: ClientOrder, checkout_url: str | None = None, checkout_session_id: str | None = None) -> OrderRead:
@@ -96,51 +102,20 @@ TERMINAL_BOOKING_STATUSES = {"cancelled", "completed", "no_show"}
 
 
 def _normalize_payment_method(value: str | None) -> str:
-    normalized = (value or "").strip().lower()
-    if normalized in {"", "pending", "payment_pending"}:
-        return "card"
-    return normalized
+    return normalize_order_payment_method(value)
 
 
 def _resolve_checkout_item(item, company_id: str | None, session: Session) -> dict:
-    item_type = (item.item_type or "").strip().lower()
-    parsed_item_id = _parse_optional_uuid(item.item_id, "item_id", item.item_name)
-    if not parsed_item_id:
-        raise HTTPException(status_code=400, detail=f"Invalid {item_type or 'order'} item.")
-
-    if item_type == "product":
-        catalog_item = session.exec(
-            select(Inventory).where(
-                Inventory.id == parsed_item_id,
-                Inventory.company_id == company_id,
-            )
-        ).first()
-    elif item_type == "service":
-        catalog_item = session.exec(
-            select(Service).where(
-                Service.id == parsed_item_id,
-                Service.company_id == company_id,
-            )
-        ).first()
-    else:
-        raise HTTPException(status_code=400, detail="Unsupported order item type.")
-
-    if not catalog_item:
-        raise HTTPException(status_code=404, detail="Order item is not available.")
-
-    quantity = int(item.quantity)
-    if quantity <= 0 or quantity > 100:
-        raise HTTPException(status_code=400, detail="Item quantity must be between 1 and 100.")
-
-    return {
-        "item_id": parsed_item_id,
-        "item_type": item_type,
-        "item_name": catalog_item.name,
-        "unit_price": float(catalog_item.price or 0),
-        "quantity": quantity,
-        "booking_id": _parse_optional_uuid(item.booking_id, "booking_id", catalog_item.name),
-        "options_json": item.options_json,
-    }
+    try:
+        return resolve_checkout_item(
+            SqlModelCheckoutCatalogRepository(session),
+            item,
+            company_id,
+        )
+    except InvalidCheckoutItem as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except CheckoutItemUnavailable as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 def _get_company_stripe_settings(company_id: str | None, session: Session) -> dict:
@@ -307,47 +282,20 @@ def _construct_stripe_event(payload: bytes, stripe_signature: str | None, sessio
 
 
 def _validate_webhook_order_binding(order: ClientOrder, event_type: str, payload_obj: dict) -> None:
-    metadata = payload_obj.get("metadata") or {}
-    if str(metadata.get("company_id") or "") != str(order.company_id or ""):
-        raise HTTPException(status_code=400, detail="Webhook tenant mismatch.")
-
-    expected_cents = int(round(float(order.total or 0) * 100))
-    if event_type == "checkout.session.completed":
-        received_cents = payload_obj.get("amount_total")
-        payment_intent_id = payload_obj.get("payment_intent")
-    else:
-        received_cents = payload_obj.get("amount_received")
-        payment_intent_id = payload_obj.get("id")
-
-    if received_cents is None or int(received_cents) != expected_cents:
-        raise HTTPException(status_code=400, detail="Webhook amount mismatch.")
-    if order.stripe_payment_intent_id and payment_intent_id and str(order.stripe_payment_intent_id) != str(payment_intent_id):
-        raise HTTPException(status_code=400, detail="Webhook payment mismatch.")
+    try:
+        validate_order_payment_binding(
+            order.company_id,
+            order.total,
+            order.stripe_payment_intent_id,
+            event_type,
+            payload_obj,
+        )
+    except InvalidOrderPaymentBinding as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 def _deduct_inventory_for_order(order: ClientOrder, session: Session) -> None:
-    if order.inventory_deducted_at is not None:
-        return
-
-    items = session.exec(select(ClientOrderItem).where(ClientOrderItem.order_id == order.id)).all()
-    for item in items:
-        if item.item_type != "product" or not item.item_id:
-            continue
-        inventory_item = session.exec(
-            select(Inventory).where(
-                Inventory.id == item.item_id,
-                Inventory.company_id == order.company_id,
-            )
-        ).first()
-        if not inventory_item:
-            continue
-        current_qty = int(inventory_item.quantity or 0)
-        deduction = int(item.quantity or 0)
-        inventory_item.quantity = max(0, current_qty - deduction)
-        session.add(inventory_item)
-
-    order.inventory_deducted_at = _utcnow()
-    session.add(order)
+    deduct_order_inventory(SqlModelClientOrderInventoryRepository(session), order)
 
 
 def _reconcile_bookings_for_paid_order(order: ClientOrder, current_client_id: UUID, session: Session) -> None:

@@ -75,7 +75,9 @@ def product_resource_ids(items: Sequence[SaleInventoryItem]) -> set[UUID]:
                 continue
             if isinstance(selections, list):
                 for selection in selections:
-                    product_id = selection.get("product_id") if isinstance(selection, dict) else None
+                    product_id = (
+                        selection.get("product_id") if isinstance(selection, dict) else None
+                    )
                     if product_id:
                         try:
                             product_ids.add(UUID(str(product_id)))
@@ -99,17 +101,13 @@ def product_resource_ids(items: Sequence[SaleInventoryItem]) -> set[UUID]:
 
 def service_resource_ids(items: Sequence[SaleInventoryItem]) -> set[UUID]:
     return {
-        item.item_id
-        for item in items
-        if item.item_type == "service" and item.item_id is not None
+        item.item_id for item in items if item.item_type == "service" and item.item_id is not None
     }
 
 
 def bundle_ids(items: Sequence[SaleInventoryItem]) -> set[UUID]:
     return {
-        item.item_id
-        for item in items
-        if item.item_type == "bundle" and item.item_id is not None
+        item.item_id for item in items if item.item_type == "bundle" and item.item_id is not None
     }
 
 
@@ -161,9 +159,7 @@ def plan_sale_inventory_consumption(snapshot: SaleInventorySnapshot) -> SaleInve
             add_product_resources(item_id, quantity_sold)
             options = _parsed_options(item.options_json)
             if options:
-                feature_deductions.append(
-                    FeatureStockDeduction(item_id, options, quantity_sold)
-                )
+                feature_deductions.append(FeatureStockDeduction(item_id, options, quantity_sold))
 
         elif item_type == "mix" and item_id:
             try:

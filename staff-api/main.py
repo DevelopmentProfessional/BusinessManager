@@ -22,6 +22,7 @@
 #   2026-07-26 | GitHub Copilot | Expanded CORS to allow LAN Vite origins used during local network testing
 #   2026-11-09 | GitHub Copilot | Redeploy staff-api and restart staff-api service
 #   2026-12-07 | GitHub Copilot | Move document file endpoints into a dedicated router
+#   2026-12-09 | GitHub Copilot | Move scheduled replenishment into a dedicated worker entry point
 # ============================================================
 
 # ─── 1 IMPORTS & LOGGING ───────────────────────────────────────────────────────
@@ -40,18 +41,14 @@ if _project_root not in sys.path:
 logging.getLogger("sqlalchemy").setLevel(logging.CRITICAL)
 logging.getLogger("sqlalchemy").propagate = False
 
-from datetime import datetime
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy import text
-from sqlmodel import Session
 import uvicorn
 
 from routers import auth, isud, settings, email, database_connections, tasks, reports, leave_requests, payroll, payment_accounts, payment_terminals, chat, templates, features, client_cart, employee_sales_cart, portal_orders, production, assets, products, inventory_categories, document_tags, workflows, audit, financial, admin, company_registration, discount_rules, subscriptions
 from routers.document_files import router as document_files_router
 from database import create_db_and_tables, engine
-from inventory_replenishment import run_scheduled_replenishment
 
 # ─── 2 HEALTH LOG FILTER ───────────────────────────────────────────────────────
 # Suppress noisy health check access logs while keeping other access logs
@@ -98,47 +95,11 @@ async def add_request_id(request: Request, call_next):
     return response
 
 
-_inventory_scheduler: BackgroundScheduler | None = None
-
-
-def _run_inventory_replenishment_job() -> None:
-    try:
-        with Session(engine) as session:
-            generated = run_scheduled_replenishment(session)
-            logging.getLogger(__name__).info(
-                "Inventory replenishment schedule completed; %s draft order(s) changed.",
-                generated,
-            )
-    except Exception:
-        logging.getLogger(__name__).exception("Scheduled inventory replenishment failed.")
-
-
 @app.on_event("startup")
 def ensure_database_ready() -> None:
-    global _inventory_scheduler
     if os.getenv("SKIP_STARTUP_DB_BOOTSTRAP", "").strip().lower() in {"1", "true", "yes", "on"}:
         return
     create_db_and_tables()
-    if _inventory_scheduler is None:
-        _inventory_scheduler = BackgroundScheduler(timezone="UTC")
-        _inventory_scheduler.add_job(
-            _run_inventory_replenishment_job,
-            "interval",
-            hours=1,
-            id="inventory-replenishment",
-            next_run_time=datetime.utcnow(),
-            max_instances=1,
-            coalesce=True,
-        )
-        _inventory_scheduler.start()
-
-
-@app.on_event("shutdown")
-def stop_background_jobs() -> None:
-    global _inventory_scheduler
-    if _inventory_scheduler and _inventory_scheduler.running:
-        _inventory_scheduler.shutdown(wait=False)
-    _inventory_scheduler = None
 
 # Configure CORS with explicit production domains
 @app.get("/health", include_in_schema=False)
