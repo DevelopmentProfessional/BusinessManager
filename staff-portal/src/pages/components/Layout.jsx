@@ -8,6 +8,7 @@ import { chatAPI, isudAPI } from "../../services/api";
 import Badge_PendingOrder from "./badges/Badge_PendingOrder";
 import Modal from "./modals/Modal";
 import Modal_Notifications from "./modals/Modal_Notifications";
+import useMobileEnvironment from "../../../../Shared/utils/useMobileEnvironment";
 
 // All navigation items (shown in bottom-right expandable menu on mobile)
 // Order: Profile, Reports, Inventory, Clients, Employees, Documents, Suppliers, Services, Sales, Schedule, Settings
@@ -42,6 +43,7 @@ export default function Layout({ children }) {
   const location = useLocation();
   const { user, hasPermission, hasPageAccess, isOnline, setOnline } = useStore();
   const { isTrainingMode, buttonTextSize, setNavMenuOpen } = useViewMode();
+  const mobileEnvironment = useMobileEnvironment();
 
   useEffect(() => {
     setNavMenuOpen?.(expandedMenuOpen);
@@ -227,6 +229,18 @@ export default function Layout({ children }) {
         <div className="h-100 position-absolute start-0 top-0 w-100" style={{ zIndex: APP_NAV_Z_INDEX }}>
           {/* Backdrop */}
           <div className="bg-dark bg-opacity-25 h-100 position-absolute start-0 top-0 w-100" onClick={() => setExpandedMenuOpen(false)} />
+
+          {mobileEnvironment.isMobileViewport && !mobileEnvironment.isStandalone && (
+            <aside className="app-nav-install-guide bg-body border rounded-3 p-3" aria-label="Install the app">
+              <h2 className="h6 mb-2">Add this app to your Home Screen</h2>
+              <p className="small mb-1">
+                {mobileEnvironment.isIOS
+                  ? `${mobileEnvironment.browser === "safari" ? "In Safari" : "Open this page in Safari"}, tap Share, choose Add to Home Screen, then tap Add.`
+                  : mobileEnvironment.installHint}
+              </p>
+              <p className="small mb-0">Open it from your Home Screen for more space without browser toolbars.</p>
+            </aside>
+          )}
 
           {/* Navigation links remain above the bottom-right toggle. */}
           <div className="app-nav-bottom-menu-panel position-absolute ps-0 rounded-3 d-flex gap-2 align-items-end" style={{ minWidth: "1rem" }}>

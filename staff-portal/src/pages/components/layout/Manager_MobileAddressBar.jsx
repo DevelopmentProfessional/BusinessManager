@@ -109,7 +109,7 @@ export default function Manager_MobileAddressBar() {
       const env = getMobileEnvironment();
       root.classList.toggle("pwa-standalone", env.isStandalone);
       root.classList.toggle("mobile-immersive", !env.isStandalone);
-      root.classList.toggle("ios-browser-mode", env.isIOS && !env.isStandalone);
+      root.classList.toggle("ios-browser-mode", env.isIPhoneSafariBrowser);
       root.setAttribute("data-mobile-browser", env.browser);
       root.setAttribute("data-mobile-os", env.isIOS ? "ios" : env.isAndroid ? "android" : "other");
       root.setAttribute("data-mobile-standalone", env.isStandalone ? "true" : "false");
@@ -159,6 +159,8 @@ export default function Manager_MobileAddressBar() {
     window.addEventListener("resize", onViewportChange, { passive: true });
     window.addEventListener("orientationchange", onViewportChange, { passive: true });
     window.addEventListener("pageshow", onViewportChange, { passive: true });
+    const standalone = window.matchMedia("(display-mode: standalone)");
+    standalone.addEventListener("change", onViewportChange);
     window.visualViewport?.addEventListener("resize", onViewportChange, { passive: true });
 
     return () => {
@@ -172,6 +174,7 @@ export default function Manager_MobileAddressBar() {
       window.removeEventListener("resize", onViewportChange);
       window.removeEventListener("orientationchange", onViewportChange);
       window.removeEventListener("pageshow", onViewportChange);
+      standalone.removeEventListener("change", onViewportChange);
       window.visualViewport?.removeEventListener("resize", onViewportChange);
     };
   }, [isAuthenticated, location.pathname]);

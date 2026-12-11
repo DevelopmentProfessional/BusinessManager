@@ -3,7 +3,7 @@
  * Full-text bottom navigation bar — always visible, never compact.
  * Shows icon + label for every nav item at all times.
  */
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ShoppingBagIcon,
@@ -13,6 +13,7 @@ import {
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline'
 import useStore from '../../store/useStore'
+import useMobileEnvironment from '../../../../Shared/utils/useMobileEnvironment'
 
 const NAV = [
   { name: 'Shop',    href: '/shop',    Icon: ShoppingBagIcon },
@@ -26,6 +27,27 @@ export default function Layout({ children }) {
   const navigate  = useNavigate()
   const cartCount = useStore(s => s.cartCount())
   const clearAuth = useStore(s => s.clearAuth)
+  const { isIPhoneSafariBrowser } = useMobileEnvironment()
+  const [browserBottomInset, setBrowserBottomInset] = useState(0)
+
+  useEffect(() => {
+    if (!isIPhoneSafariBrowser) return undefined
+    const viewport = window.visualViewport
+    const update = () => {
+      setBrowserBottomInset(Math.max(0, Math.round(window.innerHeight - (viewport?.height ?? window.innerHeight) - (viewport?.offsetTop ?? 0))))
+    }
+    update()
+    window.addEventListener('resize', update)
+    viewport?.addEventListener('resize', update)
+    viewport?.addEventListener('scroll', update)
+    return () => {
+      window.removeEventListener('resize', update)
+      viewport?.removeEventListener('resize', update)
+      viewport?.removeEventListener('scroll', update)
+    }
+  }, [isIPhoneSafariBrowser])
+
+  const bottomInset = isIPhoneSafariBrowser ? browserBottomInset : 0
 
   function handleLogout() {
     clearAuth()
@@ -36,14 +58,14 @@ export default function Layout({ children }) {
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--cp-bg, #f8f9fa)' }}>
 
       {/* Main scrollable content */}
-      <main style={{ flex: 1, overflowY: 'auto', paddingBottom: '5rem' }}>
+      <main style={{ flex: 1, overflowY: 'auto', paddingBottom: `calc(5rem + ${bottomInset}px)` }}>
         {children}
       </main>
 
       {/* ── Full-text bottom nav bar ───────────────────────────────────── */}
       <nav style={{
         position: 'fixed',
-        bottom: 0,
+        bottom: bottomInset,
         left: 0,
         right: 0,
         zIndex: 1000,
